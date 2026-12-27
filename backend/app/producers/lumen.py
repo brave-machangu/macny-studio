@@ -9,11 +9,13 @@ from app.producers.base import (
     RenderContext,
     StudioOutput,
     button_box,
+    by_role,
     derive_palette,
+    image_layer,
     place_block,
     validated_scenes,
 )
-from app.render.ir import Background, BoxLayer, ImageLayer, Scene, Storyboard, TextLayer
+from app.render.ir import Background, BoxLayer, Scene, Storyboard, TextLayer
 from app.render.text import contrast, fit, mix
 
 FAMILY = "lumen"
@@ -23,13 +25,14 @@ TRANSITION = 0.35
 
 def choose_template(ctx: RenderContext) -> tuple[Decision, Decision]:
     if ctx.product_images:
-        img = ctx.product_images[0]
+        views = by_role(ctx.product_images)
         return (
-            Decision("template", "lumen_gallery", "an approved product image is available"),
+            Decision("template", "lumen_gallery", f"{len(views)} approved product view(s)"),
             Decision(
                 "product_image",
-                img.id,
-                f"approved asset ({img.license}) matching '{ctx.facts.product}'",
+                ", ".join(f"{v.id} ({v.role or 'view'})" for v in views),
+                f"views of one product rotate per scene; {views[0].license}; source "
+                f"{views[0].source}",
             ),
         )
     why = "; ".join(ctx.asset_issues) or "no approved product image in the asset catalogue"
@@ -93,7 +96,7 @@ def build(ctx: RenderContext) -> StudioOutput:
             }
         )
     else:
-        assets_used = ctx.product_images[:1]
+        assets_used = by_role(ctx.product_images)
     out = []
     for sc in scenes:
         beat, k = sc["beat"], sc["index"]
@@ -107,17 +110,16 @@ def build(ctx: RenderContext) -> StudioOutput:
         inner = BoxLayer(card["x"], card["y"], card["w"], card["h"], card_color)
         images, card_texts, overlay = [], [], []
         if assets_used:
+            view = assets_used[k % len(assets_used)]
             images.append(
-                ImageLayer(
-                    path=assets_used[0].path,
-                    asset_id=assets_used[0].id,
-                    x=card["x"],
-                    y=card["y"],
-                    w=card["w"],
-                    h=card["h"],
-                    zoom=1.35 if beat == "product" else 1.12,
-                    pan=("left", "right", "up", "down")[k % 4],
-                    delay=0.0,
+                image_layer(
+                    view,
+                    card["x"],
+                    card["y"],
+                    card["w"],
+                    card["h"],
+                    zoom=1.3 if beat == "product" else 1.1,
+                    pan=("up", "left", "right", "down")[k % 4],
                     duration=0.4,
                 )
             )
@@ -213,7 +215,8 @@ def build(ctx: RenderContext) -> StudioOutput:
             layers = [_shift_right(t, W, margin) for t in layers]
         for n in notes:
             decisions.append(Decision("readability", n, "contrast below threshold"))
-        boxes = [shadow, border, inner]
+        # With a photo the card must sit *under* it (images draw below ordinary boxes).
+        underlay, boxes = ([shadow, border, inner], []) if images else ([], [shadow, border, inner])
         if beat == "cta":
             cta = next(t for t in layers if t.role == "cta")
             # Dark button: white on the orange primary is only ~3.7:1.
@@ -230,6 +233,7 @@ def build(ctx: RenderContext) -> StudioOutput:
                 boxes=boxes,
                 images=images,
                 overlay_boxes=overlay,
+                underlay_boxes=underlay,
                 transition_out="slideleft",
             )
         )

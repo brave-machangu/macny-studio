@@ -1,9 +1,28 @@
-# Phase 3B — Commercial visual quality (planned; after Phase 4, subject to time)
+# Phase 3B — Commercial visual quality
 
-Status: **recorded, not started.** Source: the independent Phase 3 visual review (2026-12-27):
-"the pipeline works, but the ads rely almost entirely on text and resemble animated slides."
-Priority: below every mandatory hackathon requirement. No rewrite of the render architecture
-(storyboard IR → FFmpeg compiler stays); no paid APIs, no downloaded assets, no music or voice.
+Status: **partly implemented (2026-12-27).** The team supplied 4 of the 13 planned assets
+(the "minimum useful set": light logo, hero, detail, flat lay; all AI-generated, recorded as
+`ai_generated`). Implemented with them (§0); the rest of this plan remains open.
+
+## 0. Implemented
+| Area | What changed | Evidence |
+|---|---|---|
+| Catalogue | schema v2 validator: kinds, roles, licence/source objects (method stated honestly), magic bytes, **real pixel size from the file header**, SHA-256, `contains_text`, people ⇒ model release, path escape; v1 entries still valid; WebP accepted | `tests/test_assets_v2.py` (7 invalid-entry cases) |
+| Assets | `assets/brands/macny-fashion/logo/logo-light.png`, `assets/products/macny-fashion/summer-dresses/{hero,detail,flatlay}-01.jpg`, merged into `assets/catalog.json` by id (no conflicts; checksums verified) | catalogue load: 3 views + 1 logo, 0 issues |
+| NOVA | opening scene = full-frame hero behind a smooth gradient scrim (10-step ramps; FFmpeg boxes are flat); hook block ends above the bottom 20 % safe zone; light logo on the closing scene **only** in `nova_evening` (no dark logo was supplied, so daylight omits it and says so) | live renders, both templates, SENTINEL PASS |
+| LUMEN | `lumen_gallery` rotates hero / flat lay / bow detail as views of one product; flat lay contain-fit (`safe_crop: false`), never stretched | live render, SENTINEL PASS |
+| Fix | the product card was drawn **over** the photo (images render below boxes), so `lumen_gallery` showed an empty card; latent since Phase 3 because no image existed; OCR cannot see it. New `Scene.underlay_boxes` puts the card under the photo | pixel-spread test on a real render |
+| ORBIT | unchanged (type-led, as the asset README asks) | SENTINEL PASS |
+
+Live regeneration (Ollama, default preset): NOVA `nova_evening` 9/9 facts (min OCR confidence
+91.7) and `nova_daylight` 9/9 (91.7); LUMEN `lumen_gallery` 8/8 (92.2); ORBIT 8/8 (90.4); zero
+contradictions; frames at every stable window and transition inspected visually.
+
+**Still open:** NOVA photo reveal mask; LUMEN multi-product round-robin (one product supplied);
+ORBIT phrase line-breaking and kinetic variety; logo-dark, cutout, lifestyle, backgrounds,
+16:9 hero; contrast measured on actual pixels (today: palette-based check + SENTINEL OCR as the
+empirical check); the shared safe-zone rule for *all* scenes (the existing brand header sits in
+the top 12 %); the evening header over the photo is legible but faint.
 
 ## 1. Planned improvements
 

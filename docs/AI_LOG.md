@@ -228,3 +228,16 @@ Format: date · tool/model · what was asked · what was produced · what humans
     reviews with proven misconduct count as duplicates.
 - **Test double:** `tests/test_trust_rules.py` replaces only the task lookup (labelled). The
   scenario tests use real renders and OCR.
+
+## Phase 3B (partial) — supplied visual assets (2026-12-27, Claude Opus 5.5)
+- Verified the 4 supplied files against `SHA256SUMS`, copied them into `assets/` without
+  overwriting, merged `catalog.macny.json` by id (no id/path conflicts), all recorded as
+  AI-generated. Licence/source summaries in render decisions omit personal names.
+- Catalogue schema v2 validator; NOVA hero opening + dark-only logo; LUMEN three-view gallery.
+- **Found by visual inspection, not by tests or SENTINEL:** `lumen_gallery` drew its opaque
+  card over the photo, so every LUMEN video showed an empty frame while still passing OCR.
+  Fixed with `Scene.underlay_boxes`; added a real-render pixel test. Also iterated NOVA's
+  scrim twice after looking at frames (hard bands, then a washed-out dress, then a hook that
+  entered the bottom safe zone).
+- SENTINEL on live renders: NOVA 9/9 (both templates), LUMEN 8/8, ORBIT 8/8, no contradictions.
+

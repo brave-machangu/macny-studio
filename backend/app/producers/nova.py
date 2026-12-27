@@ -8,7 +8,9 @@ from app.producers.base import (
     RenderContext,
     StudioOutput,
     button_box,
+    by_role,
     derive_palette,
+    image_layer,
     place_block,
     text_block_bounds,
     validated_scenes,
@@ -132,6 +134,10 @@ def build(ctx: RenderContext) -> StudioOutput:
             "lifestyle framing: headline sits low, offers take centre stage",
         ),
     ]
+    hero = next((a for a in by_role(ctx.product_images) if a.role == "hero"), None)
+    logo = ctx.logos[0] if ctx.logos else None
+    dark = tpl.choice == "nova_evening"
+    decisions += _asset_decisions(hero, logo, dark)
     fallback_colors = [pal.light, pal.dark, "#FFFFFF", "#111111"]
     margin = round(ctx.width * 0.09)
     out_scenes = []
@@ -139,6 +145,8 @@ def build(ctx: RenderContext) -> StudioOutput:
         beat = sc["beat"]
         text = ctx.resolve(sc["text_template"])
         center = 0.66 if beat in ("hook", "product", "location") else 0.5
+        if hero is not None and sc["index"] == 0:
+            center = 0.68  # block ends above the bottom 20 % mobile safe zone
         layers, notes = place_block(
             ctx,
             lines_for(beat, ctx, text, ink, soft, accent),
@@ -171,7 +179,30 @@ def build(ctx: RenderContext) -> StudioOutput:
             button_bg = ink  # light button on dark scenes, dark button on light scenes
             boxes = [button_box(ctx, cta, button_bg, delay=cta.delay)]
             layers = [_on_button(t, button_bg, pal) if t.role == "cta" else t for t in layers]
-        boxes = _frame(ctx, soft) + boxes
+        images, scrim = [], []
+        if hero is not None and sc["index"] == 0:
+            # Opening: full-frame product photo, slow push; scrims keep the facts legible.
+            images = [
+                image_layer(hero, 0, 0, ctx.width, ctx.height, zoom=1.08, pan="up", duration=0.8)
+            ]
+            tint = pal.dark if dark else pal.light
+            scrim = _scrim(ctx, tint)
+        if logo is not None and dark and beat == "cta":
+            lw = round(ctx.width * 0.46)
+            lh = round(lw * (logo.height or 400) / (logo.width or 1200)) // 2 * 2
+            images.append(
+                image_layer(
+                    logo,
+                    (ctx.width - lw) // 2,
+                    round(ctx.height * 0.15),
+                    lw,
+                    lh,
+                    zoom=1.0,
+                    delay=0.2,
+                    duration=0.6,
+                )
+            )
+        boxes = scrim + _frame(ctx, soft) + boxes
         layers = _header(ctx, soft) + layers
         out_scenes.append(
             Scene(
@@ -181,6 +212,7 @@ def build(ctx: RenderContext) -> StudioOutput:
                 background=Background("gradient", bg, speed=0.004),
                 texts=layers,
                 boxes=boxes,
+                images=images,
                 transition_out="smoothup" if beat == "offer" else "fade",
             )
         )
@@ -188,6 +220,68 @@ def build(ctx: RenderContext) -> StudioOutput:
         ctx.width, ctx.height, ctx.fps, float(ctx.duration), TRANSITION, out_scenes, tpl.choice
     )
     return StudioOutput(board, tpl.choice, decisions, [], [])
+
+
+def _ramp(
+    ctx: RenderContext, tint: str, y0: float, y1: float, a0: float, a1: float, steps: int = 10
+) -> list[BoxLayer]:
+    """Approximate a vertical gradient with thin opacity bands (FFmpeg drawbox is flat)."""
+    H, W = ctx.height, ctx.width
+    out = []
+    for n in range(steps):
+        top, bot = (
+            round(H * (y0 + (y1 - y0) * n / steps)),
+            round(H * (y0 + (y1 - y0) * (n + 1) / steps)),
+        )
+        out.append(
+            BoxLayer(0, top, W, bot - top, tint, round(a0 + (a1 - a0) * (n + 0.5) / steps, 3))
+        )
+    return out
+
+
+def _scrim(ctx: RenderContext, tint: str) -> list[BoxLayer]:
+    """Header fade at the top, dense fade under the hook text at the bottom; the dress in the
+    middle stays clear (the skirt fades under the text zone)."""
+    return (
+        _ramp(ctx, tint, 0.0, 0.14, 0.5, 0.0)
+        + _ramp(ctx, tint, 0.50, 0.60, 0.0, 0.74)
+        + [
+            BoxLayer(
+                0,
+                round(ctx.height * 0.60),
+                ctx.width,
+                ctx.height - round(ctx.height * 0.60),
+                tint,
+                0.74,
+            )
+        ]
+    )
+
+
+def _asset_decisions(hero, logo, dark: bool) -> list[Decision]:
+    out = []
+    if hero is not None:
+        out.append(
+            Decision(
+                "opening_image",
+                hero.id,
+                "approved hero view fills the opening "
+                f"scene behind a scrim ({hero.license}; source {hero.source})",
+            )
+        )
+    else:
+        out.append(Decision("opening_image", "none", "no approved hero image; gradient only"))
+    if logo is not None and dark:
+        out.append(Decision("logo", logo.id, "light logo on the dark closing scene"))
+    elif logo is not None:
+        out.append(
+            Decision(
+                "logo",
+                "omitted",
+                "only a light logo is approved; it is used on dark backgrounds only",
+            )
+        )
+    return out
 
 
 def _blend(a: str, b: str, t: float) -> str:

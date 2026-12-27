@@ -66,6 +66,7 @@ class Scene:
     boxes: list[BoxLayer] = field(default_factory=list)  # drawn under texts
     images: list[ImageLayer] = field(default_factory=list)  # drawn under boxes
     overlay_boxes: list[BoxLayer] = field(default_factory=list)  # drawn above images
+    underlay_boxes: list[BoxLayer] = field(default_factory=list)  # drawn below images
     transition_out: str = "fade"
 
 

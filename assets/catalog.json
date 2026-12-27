@@ -1,5 +1,139 @@
 {
-  "version": 1,
-  "notes": "Approved local creative assets. Only add files you own or are licensed to use. Fields: id, kind (product_image), path (relative to assets/), business, product, license, source, sha256, width, height.",
-  "assets": []
+  "version": 2,
+  "notes": "Approved local creative assets (schema v2, docs/PHASE_3B_VISUAL_PLAN.md \u00a73; v1 string licence/source entries remain valid). Only files you own or are licensed to use. Validated before every render by backend/app/assets_catalog.py.",
+  "assets": [
+    {
+      "id": "macny-fashion-logo-light",
+      "kind": "logo",
+      "path": "brands/macny-fashion/logo/logo-light.png",
+      "format": "png",
+      "width": 1200,
+      "height": 400,
+      "sha256": "cc57284d302fd932462646383d4425f63ebe674ff46ba36fb642c2403a911925",
+      "business": "Macny Fashion",
+      "focal_point": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "safe_crop": false,
+      "contains_text": false,
+      "people_present": false,
+      "model_release": null,
+      "license": {
+        "type": "owned",
+        "holder": "Matipa Brave Machangu",
+        "granted_to": "MACNY Studio hackathon demo",
+        "scope": "promotional video rendering, demo and judging",
+        "expires": null,
+        "proof": "MACNY Studio ChatGPT generation conversation, 2026-12-27"
+      },
+      "source": {
+        "creator": "ChatGPT image generation for Brave Machangu",
+        "created": "2026-12-27",
+        "method": "ai_generated"
+      }
+    },
+    {
+      "id": "macny-summer-dress-detail-01",
+      "kind": "product_image",
+      "path": "products/macny-fashion/summer-dresses/detail-01.jpg",
+      "format": "jpeg",
+      "width": 1080,
+      "height": 1080,
+      "sha256": "24eb4a69d8a8b2b353689cab57db1b8e7b4d303bdb48487a4faf298efdbffdde",
+      "business": "Macny Fashion",
+      "focal_point": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "safe_crop": true,
+      "contains_text": false,
+      "people_present": false,
+      "model_release": null,
+      "license": {
+        "type": "owned",
+        "holder": "Matipa Brave Machangu",
+        "granted_to": "MACNY Studio hackathon demo",
+        "scope": "promotional video rendering, demo and judging",
+        "expires": null,
+        "proof": "MACNY Studio ChatGPT generation conversation, 2026-12-27"
+      },
+      "source": {
+        "creator": "ChatGPT image generation for Brave Machangu",
+        "created": "2026-12-27",
+        "method": "ai_generated"
+      },
+      "role": "detail",
+      "product": "Summer dresses",
+      "variant": "Coral wrap dress"
+    },
+    {
+      "id": "macny-summer-dress-flatlay-01",
+      "kind": "product_image",
+      "path": "products/macny-fashion/summer-dresses/flatlay-01.jpg",
+      "format": "jpeg",
+      "width": 1080,
+      "height": 1350,
+      "sha256": "e01f7292b8b8ae7256d278b42931479f75eb855f159189dfa1648b9b7ff32efd",
+      "business": "Macny Fashion",
+      "focal_point": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "safe_crop": false,
+      "contains_text": false,
+      "people_present": false,
+      "model_release": null,
+      "license": {
+        "type": "owned",
+        "holder": "Matipa Brave Machangu",
+        "granted_to": "MACNY Studio hackathon demo",
+        "scope": "promotional video rendering, demo and judging",
+        "expires": null,
+        "proof": "MACNY Studio ChatGPT generation conversation, 2026-12-27"
+      },
+      "source": {
+        "creator": "ChatGPT image generation for Brave Machangu",
+        "created": "2026-12-27",
+        "method": "ai_generated"
+      },
+      "role": "flatlay",
+      "product": "Summer dresses",
+      "variant": "Coral wrap dress"
+    },
+    {
+      "id": "macny-summer-dress-hero-01",
+      "kind": "product_image",
+      "path": "products/macny-fashion/summer-dresses/hero-01.jpg",
+      "format": "jpeg",
+      "width": 1080,
+      "height": 1920,
+      "sha256": "f6ef01820fb051bfd5cec670f78a823c47e7b8e966678d6a54005dee0cf80391",
+      "business": "Macny Fashion",
+      "focal_point": {
+        "x": 0.5,
+        "y": 0.46
+      },
+      "safe_crop": true,
+      "contains_text": false,
+      "people_present": false,
+      "model_release": null,
+      "license": {
+        "type": "owned",
+        "holder": "Matipa Brave Machangu",
+        "granted_to": "MACNY Studio hackathon demo",
+        "scope": "promotional video rendering, demo and judging",
+        "expires": null,
+        "proof": "MACNY Studio ChatGPT generation conversation, 2026-12-27"
+      },
+      "source": {
+        "creator": "ChatGPT image generation for Brave Machangu",
+        "created": "2026-12-27",
+        "method": "ai_generated"
+      },
+      "role": "hero",
+      "product": "Summer dresses",
+      "variant": "Coral wrap dress"
+    }
+  ]
 }

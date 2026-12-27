@@ -17,7 +17,7 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
-from app.assets_catalog import product_images
+from app.assets_catalog import brand_logos, product_images
 from app.campaigns.service import facts_of, transition_if
 from app.core import eventlog
 from app.core.bus import MessageBus, build_envelope
@@ -207,6 +207,7 @@ async def run_job(state, job_id: str, rt: JobRuntime) -> None:
 
             # 3. Producer's creative decisions.
             images, issues = product_images(settings.assets_dir, facts.business_name, facts.product)
+            logos, logo_issues = brand_logos(settings.assets_dir, facts.business_name)
             w, h = settings.frame_size(campaign.video_format)
             ctx = RenderContext(
                 cid,
@@ -222,7 +223,9 @@ async def run_job(state, job_id: str, rt: JobRuntime) -> None:
                 images,
                 issues,
                 {"quickcut_fault": settings.quickcut_fault, "ffmpeg": settings.ffmpeg_binary},
+                logos,
             )
+            ctx.asset_issues += [i for i in logo_issues if i not in ctx.asset_issues]
             output = studio.build(ctx)
             watch.lap("creative_decisions")
             decisions = [d.as_dict() for d in output.decisions]

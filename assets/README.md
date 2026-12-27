@@ -8,21 +8,17 @@ at render time (`backend/app/assets_catalog.py`):
 - The SHA-256 matches.
 - A licence and a source are recorded.
 
-## Enabling LUMEN's product-photo template for the demo
-LUMEN currently renders its **typography product card** (`lumen_type_card`), an explicitly
-labelled fallback, because no approved product image exists. To enable `lumen_gallery`:
-1. Put an image you are licensed to use at `assets/products/macny-fashion/summer-dress.png`
-   (portrait, ≥ 1080 px tall recommended).
-2. Add this entry to `catalog.json` (fill in the real values):
-```json
-{ "id": "macny-summer-dress-1", "kind": "product_image",
-  "path": "products/macny-fashion/summer-dress.png",
-  "business": "Macny Fashion", "product": "Summer dresses",
-  "license": "<your licence, e.g. 'owned by the business, used with permission'>",
-  "source": "<who created it>", "sha256": "<sha256sum of the file>",
-  "width": 1080, "height": 1350 }
-```
-`sha256sum assets/products/macny-fashion/summer-dress.png` prints the digest. Business and
-product must match the campaign facts exactly (case-insensitive).
+## Current assets (schema v2, see docs/PHASE_3B_VISUAL_PLAN.md §3)
+| id | file | use |
+|---|---|---|
+| `macny-fashion-logo-light` | `brands/macny-fashion/logo/logo-light.png` | NOVA closing scene, dark backgrounds only |
+| `macny-summer-dress-hero-01` | `products/macny-fashion/summer-dresses/hero-01.jpg` | NOVA opening; LUMEN view |
+| `macny-summer-dress-flatlay-01` | `products/macny-fashion/summer-dresses/flatlay-01.jpg` | LUMEN view (contain-fit only) |
+| `macny-summer-dress-detail-01` | `products/macny-fashion/summer-dresses/detail-01.jpg` | LUMEN view |
+
+All four are **AI-generated** synthetic visuals of a fictional product (`source.method:
+ai_generated`); no real person, third-party photo, external logo or price tag. Rights metadata is
+recorded in `catalog.json`. To add an asset: put the file under `assets/`, add a v2 entry with
+its `sha256sum`, real pixel size, licence and source; the validator refuses anything else.
 
 Do not add photographs of real people without consent, and do not add copyrighted music.

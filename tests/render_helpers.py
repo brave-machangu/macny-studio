@@ -17,6 +17,7 @@ def make_ctx(
     hook: str | None = None,
     images=None,
     issues=None,
+    logos=None,
     **brief_overrides,
 ) -> RenderContext:
     brief = {**DEMO_BRIEF, "video_format": video_format, **brief_overrides}
@@ -46,4 +47,5 @@ def make_ctx(
         30,
         images or [],
         issues or [],
+        logos=logos or [],
     )

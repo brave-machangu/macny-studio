@@ -41,6 +41,10 @@ class Asset:
     license: str
     source: str
     sha256: str
+    role: str | None = None  # hero | detail | flatlay | cutout | lifestyle (product images)
+    focal: tuple[float, float] = (0.5, 0.5)
+    safe_crop: bool = True  # False: contain-fit only, never crop
+    method: str | None = None  # photographed | designed | ai_generated
 
 
 @dataclass
@@ -68,6 +72,7 @@ class RenderContext:
     product_images: list[Asset] = field(default_factory=list)
     asset_issues: list[str] = field(default_factory=list)
     options: dict = field(default_factory=dict)  # studio-specific settings (test agents)
+    logos: list[Asset] = field(default_factory=list)  # approved brand logos (Phase 3B)
 
     @property
     def u(self) -> float:
@@ -257,4 +262,52 @@ def button_box(
         anim="grow_w",
         delay=delay,
         duration=0.4,
+    )
+
+
+def image_layer(
+    asset: Asset,
+    x: int,
+    y: int,
+    w: int,
+    h: int,
+    *,
+    zoom: float = 1.12,
+    pan: str = "left",
+    delay: float = 0.0,
+    duration: float = 0.5,
+):
+    """Place an approved image in a box without ever stretching it.
+
+    ``safe_crop`` assets cover the box (cropped, slow pan). Others are contain-fitted: the box
+    shrinks to the image's aspect ratio, centred, with no zoom, so nothing is cut off.
+    """
+    from app.render.ir import ImageLayer
+
+    if not asset.safe_crop and asset.width and asset.height:
+        scale = min(w / asset.width, h / asset.height)
+        cw, ch = round(asset.width * scale) // 2 * 2, round(asset.height * scale) // 2 * 2
+        x, y, w, h, zoom = x + (w - cw) // 2, y + (h - ch) // 2, cw, ch, 1.0
+    return ImageLayer(
+        path=asset.path,
+        asset_id=asset.id,
+        x=x,
+        y=y,
+        w=w,
+        h=h,
+        zoom=zoom,
+        pan=pan,
+        delay=delay,
+        duration=duration,
+    )
+
+
+ROLE_ORDER = ("hero", "flatlay", "detail", "lifestyle", "cutout", None)
+
+
+def by_role(images: list[Asset]) -> list[Asset]:
+    """Stable order of product views: hero, flat lay, detail, ..."""
+    return sorted(
+        images,
+        key=lambda a: (ROLE_ORDER.index(a.role) if a.role in ROLE_ORDER else len(ROLE_ORDER), a.id),
     )

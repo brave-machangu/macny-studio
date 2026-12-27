@@ -159,6 +159,10 @@ def compile_storyboard(
         k = scene.index
         chains.append(f"{_background(scene, w, h, fps, tm.clip_length)}[bg{k}]")
         label = f"bg{k}"
+        if scene.underlay_boxes:  # e.g. a product card frame that sits *behind* the photo
+            under = ",".join(_box_filter(b) for b in scene.underlay_boxes)
+            chains.append(f"[{label}]{under}[bg{k}u]")
+            label = f"bg{k}u"
         for j, img in enumerate(scene.images):
             idx = len(image_inputs)
             image_inputs.append((img, idx, tm.clip_length))
