@@ -31,7 +31,9 @@ export function EventRow({ e, selected }: { e: TimelineEvent; selected?: boolean
             </span>
           )}
         </div>
-        <p className="mt-0.5 break-words text-[13px] leading-snug text-muted">{e.explanation}</p>
+        <p className="mt-0.5 line-clamp-3 break-words text-[13px] leading-snug text-muted" title={e.explanation}>
+          {e.explanation}
+        </p>
       </div>
     </div>
   );

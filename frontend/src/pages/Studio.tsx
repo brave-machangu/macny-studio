@@ -165,31 +165,40 @@ function BriefForm({ onCreated }: { onCreated: (c: Campaign) => void }) {
     }
   }
 
+  function loadDemo() {
+    setForm(demoForm());
+    setErrors({});
+    setGeneral(null);
+  }
+
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-muted">
-          Facts entered here (prices, discount, dates, call to action) are locked on submission. The AI can only choose
-          creative structure; code inserts every fact.
-        </p>
-        <Button type="button" variant="secondary" icon={<Sparkles className="size-4" aria-hidden />} onClick={() => { setForm(demoForm()); setErrors({}); setGeneral(null); }}>
-          Load Macny Fashion demo
-        </Button>
-      </div>
+      {!form.business_name ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-emerald-200 bg-brand-soft px-4 py-3">
+          <div>
+            <p className="text-sm font-medium text-text">New here? Start with the demo brief.</p>
+            <p className="text-xs text-muted">Fills every field with the synthetic Macny Fashion campaign (30% off summer dresses, Harare).</p>
+          </div>
+          <Button type="button" variant="primary" icon={<Sparkles className="size-4" aria-hidden />} onClick={loadDemo}>
+            Load Macny Fashion demo
+          </Button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-muted">Prices, discount, dates and call to action are locked on submission. The AI only chooses creative structure; code inserts every fact.</p>
+          <Button type="button" variant="ghost" icon={<Sparkles className="size-4" aria-hidden />} onClick={loadDemo}>
+            Reload demo
+          </Button>
+        </div>
+      )}
 
-      <fieldset className="grid gap-4 sm:grid-cols-2">
-        <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-faint">Business</legend>
+      <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Business</legend>
         <Field label="Business name" name="business_name" error={errors.business_name}>
           <input {...text("business_name", { required: true, maxLength: 60 })} />
         </Field>
-        <Field label="Location (optional)" name="location" error={errors.location}>
-          <input {...text("location", { maxLength: 60 })} />
-        </Field>
         <Field label="Product" name="product" error={errors.product}>
           <input {...text("product", { required: true, maxLength: 60 })} />
-        </Field>
-        <Field label="Website (optional)" name="website" error={errors.website} hint="Synthetic demos use .example domains">
-          <input {...text("website", { maxLength: 80 })} />
         </Field>
         <Field label="Objective" name="objective" error={errors.objective}>
           <select {...text("objective")}>
@@ -204,8 +213,8 @@ function BriefForm({ onCreated }: { onCreated: (c: Campaign) => void }) {
         </Field>
       </fieldset>
 
-      <fieldset className="grid gap-4 sm:grid-cols-4">
-        <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-faint">Offer (locked facts)</legend>
+      <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+        <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Offer (locked facts)</legend>
         <Field label="Currency" name="currency" error={errors.currency}>
           <select {...text("currency")}>
             {["USD", "EUR", "GBP", "ZAR", "ZWG"].map((c) => (
@@ -235,8 +244,20 @@ function BriefForm({ onCreated }: { onCreated: (c: Campaign) => void }) {
         </div>
       </fieldset>
 
-      <fieldset className="grid gap-4 sm:grid-cols-4">
-        <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-faint">Creative</legend>
+      <details className="group rounded-md border border-line px-4 py-3" open={Boolean(errors.location || errors.website || errors.brand_colors || errors.creative_style)}>
+        <summary className="cursor-pointer text-sm font-medium text-text">
+          Optional: location, website and creative settings <span className="font-normal text-muted">({form.creative_style.replace("_", " ")}, {form.duration_seconds} s, {form.video_format})</span>
+        </summary>
+      <fieldset className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field label="Location (optional)" name="location" error={errors.location}>
+          <input {...text("location", { maxLength: 60 })} />
+        </Field>
+        <Field label="Website (optional)" name="website" error={errors.website} hint="Synthetic demos use .example domains">
+          <input {...text("website", { maxLength: 80 })} />
+        </Field>
+      </fieldset>
+      <fieldset className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-4">
+        <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Creative</legend>
         <Field label="Creative style" name="creative_style" error={errors.creative_style} hint="Discovery picks the producer; nothing is hardcoded">
           <select {...text("creative_style")}>
             <option value="lifestyle">Lifestyle</option>
@@ -287,9 +308,11 @@ function BriefForm({ onCreated }: { onCreated: (c: Campaign) => void }) {
           {errors.brand_colors && <p className="mt-1 text-xs text-red-700">{errors.brand_colors}</p>}
         </div>
       </fieldset>
+      </details>
 
       <ErrorNotice error={general} title="The brief was not accepted" />
-      <div className="flex justify-end">
+      <div className="sticky bottom-0 z-10 -mx-4 mt-8 flex flex-wrap items-center justify-end gap-3 border-t border-line bg-panel/95 px-4 py-3">
+        <p className="mr-auto text-xs text-muted">Next: review the locked facts, then start the agents.</p>
         <Button type="submit" variant="primary" busy={busy} icon={<Lock className="size-4" aria-hidden />}>
           Submit brief and lock facts
         </Button>
@@ -323,7 +346,7 @@ function FactsReview({ campaign, onBack }: { campaign: Campaign; onBack: () => v
       description="The backend stored these facts and their SHA-256. ATLAS, the producer and SENTINEL all work from this record."
       actions={<Badge tone="success">{campaign.locked ? "Locked" : "Unlocked"}</Badge>}
     >
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <KeyValue
           items={[
             ["Business", f.business ?? "—"],
@@ -398,7 +421,7 @@ function RecentCampaigns() {
                   </td>
                   <td className="whitespace-nowrap text-muted">{formatDateTime(c.created_at)}</td>
                   <td className="text-right">
-                    <Link className="inline-flex items-center gap-1 text-brand hover:underline" to={`/campaigns/${c.id}`}>
+                    <Link className="inline-flex items-center gap-1 whitespace-nowrap text-brand hover:underline" to={`/campaigns/${c.id}`}>
                       Open <ArrowRight className="size-3.5" aria-hidden />
                     </Link>
                   </td>
@@ -418,9 +441,24 @@ export default function Studio() {
     <>
       <PageHeader
         title="Campaign Studio"
-        description="Submit a marketing brief. ATLAS plans it, discovers a producer and a verifier by capability, the producer renders a real MP4, SENTINEL verifies it against these facts, and you decide."
+        description="Turn a marketing brief into a verified video advertisement, made by independent AI agents that you can watch and audit."
       />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <ol className="mb-6 grid grid-cols-1 gap-2 text-sm sm:grid-cols-3" aria-label="How it works">
+        {[
+          ["1", "You lock the facts", "Prices, discount, dates and call to action are fixed before any AI runs."],
+          ["2", "Agents do the work", "ATLAS plans and discovers a producer; the producer renders a real MP4; SENTINEL checks every fact on screen."],
+          ["3", "You decide", "Nothing is released until you approve the exact verified file."],
+        ].map(([n, t, d]) => (
+          <li key={n} className="flex gap-3 rounded-md border border-line bg-panel px-3 py-2.5">
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-semibold text-white">{n}</span>
+            <span>
+              <span className="block font-medium text-text">{t}</span>
+              <span className="block text-xs text-muted">{d}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="space-y-6">
           {created ? (
             <FactsReview campaign={created} onBack={() => setCreated(null)} />

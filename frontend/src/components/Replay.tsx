@@ -36,7 +36,7 @@ export function Replay({ events }: { events: TimelineEvent[] }) {
   };
 
   return (
-    <div onKeyDown={onKey} tabIndex={0} aria-label="Trust Replay: use left and right arrow keys to step through events" className="rounded-md focus-visible:outline-2">
+    <div onKeyDown={onKey} tabIndex={0} aria-label="Trust Replay: use left and right arrow keys to step through events" role="group" className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
       <div className="mb-3 flex flex-wrap items-center gap-1.5">
         <Button variant="ghost" aria-label="First event" onClick={() => go(0)} icon={<ChevronFirst className="size-4" aria-hidden />} />
         <Button variant="secondary" onClick={() => go(index - 1)} disabled={index === 0} icon={<ChevronLeft className="size-4" aria-hidden />}>
@@ -65,7 +65,7 @@ export function Replay({ events }: { events: TimelineEvent[] }) {
         aria-label="Replay position"
         className="mb-4 w-full accent-[var(--color-brand)]"
       />
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div>
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <span className="text-sm font-semibold">{e.agent?.handle ?? "SYSTEM"}</span>

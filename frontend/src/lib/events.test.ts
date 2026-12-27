@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Agent, TimelineEvent } from "../api/types";
-import { agentActivity, discoveryRuns, isSignificant, lastId, mergeEvents, reputationOf, stagePosition } from "./events";
+import { agentActivity, discoveryRuns, flowFacts, isSignificant, lastId, mergeEvents, reachedPosition, reputationOf, settleState, stagePosition } from "./events";
 
 // Test fixtures shaped like events captured from the running backend (labelled test data).
 function ev(id: number, type: string, over: Partial<TimelineEvent> = {}): TimelineEvent {
@@ -103,5 +103,25 @@ describe("replay helpers", () => {
     expect(stagePosition("awaiting_human_approval")).toBe(5);
     expect(stagePosition("released")).toBe(7);
     expect(stagePosition("unknown")).toBe(-1);
+  });
+});
+
+describe("honest terminal states", () => {
+  it("settles live states once the campaign has ended", () => {
+    expect(settleState("active", "cancelled")).toBe("cancelled");
+    expect(settleState("waiting", "released")).toBe("done");
+    expect(settleState("failed", "cancelled")).toBe("failed");
+    expect(settleState("active", "rendering")).toBe("active");
+  });
+  it("draws submit/verdict edges only after the events exist", () => {
+    const nova = { handle: "NOVA", agent_id: "n", kind: "agent", is_test_agent: false };
+    expect(flowFacts([ev(1, "render.started", { agent: nova })])).toEqual({ submitted: new Set(), verdictIssued: false });
+    const f = flowFacts([ev(1, "artifact.submitted", { agent: nova }), ev(2, "verification.completed")]);
+    expect([...f.submitted]).toEqual(["NOVA"]);
+    expect(f.verdictIssued).toBe(true);
+  });
+  it("reports how far a cancelled or rejected campaign got", () => {
+    expect(reachedPosition([ev(1, "campaign.created"), ev(2, "atlas.planning_started")])).toBe(1);
+    expect(reachedPosition([ev(1, "render.started"), ev(2, "approval.requested")])).toBe(5);
   });
 });

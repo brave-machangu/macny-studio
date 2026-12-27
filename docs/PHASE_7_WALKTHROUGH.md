@@ -19,7 +19,7 @@ serves the production build on `127.0.0.1:4173` with the same proxy.
 | Route | Workspace | What a judge does there |
 |---|---|---|
 | `/` | **Campaign Studio** | Fill the brief (or **Load Macny Fashion demo**), submit, review the locked facts and their SHA-256, start execution. Lists every campaign in the database. |
-| `/campaigns/:id` | **Campaign execution** | Stage stepper and elapsed time; live agent network; live event feed; video preview; human control (approve / reject / stop / download); SENTINEL evidence; discovery ranking; Trust Replay. |
+| `/campaigns/:id` | **Campaign execution** | Stage stepper and elapsed time; once a video exists, the advertisement and the decision (approve / reject / download) come first; live agent network; live event feed beside the discovery ranking; SENTINEL evidence; Trust Replay. Stop sits in the status panel until a video exists. |
 | `/agents` | **AI Workforce** | Production agents and synthetic scenario agents in separate tables. |
 | `/agents/:ref` | Agent profile | Identity, owner, capabilities, permissions, public key, reputation chart and ledger with evidence, reviews, reputation rules. |
 | `/trust` | **Trust Centre** | The three demonstrations with plain-language framing, a Run button each, isolation explained, recent runs. |
@@ -72,8 +72,10 @@ shown during verification; rendering has no percentage, and the UI says so inste
 one. Elapsed time runs from `execution.started_at`.
 
 ## 5. Trust visualisation
-- **Agent network** (React Flow, read-only): ATLAS → every *eligible* producer from the
-  discovery runs → SENTINEL → Human approval. Nodes show role, reputation, the relevant
+- **Agent network** (React Flow, read-only): ATLAS → the selected producer(s), with the other
+  eligible producers collapsed into one muted node → SENTINEL → Human approval. Edges are solid
+  only after the event that justifies them (`artifact.submitted`, `verification.completed`), and
+  node states settle once the campaign ends (`settleState`). Nodes show role, reputation, the relevant
   capability, a badge (selected, eligible with rank, or replaced after failed verification) and
   the latest explanation. Node state is derived only from emitted events
   (`agentActivity`): an agent is "Working" between, for example, `render.started` and
@@ -117,7 +119,7 @@ gradients or illustrations.
 ## 7. Known limitations
 - No authentication: like the backend, the UI is for one person on one machine (loopback only).
 - Rendering shows no percentage; the backend does not measure render progress.
-- The production bundle is one ~600 kB chunk (195 kB gzipped), served locally, so not split.
+- Routes are lazy-loaded; the largest chunk is about 300 kB (96 kB gzipped).
 - Mobile layouts were checked only at a desktop viewport in the browser run; narrow screens use
   a top navigation bar and stacked panels, but were not tested on a device.
 - Long key fingerprints are clipped in the scenario participants table (the full value is in
@@ -125,7 +127,7 @@ gradients or illustrations.
 - The video player uses the browser's native controls; the screenshot capture does not show
   playback, which the browser test checked through `currentTime` instead.
 
-## 8. Verification (2026-12-28, this machine)
+## 8. Verification (2026-12-28, this machine; first pass, before the independent review)
 | Check | Result |
 |---|---|
 | `npm run typecheck` (strict) | clean |
@@ -161,3 +163,5 @@ Browser results, measured on one run each:
 
 The first scenario pass failed: the Trust Centre crashed while a run was active because `active_run` is a run-ID string, not an object. After the fix, all three passed. The campaign flows ran before this Trust-Centre-only fix. Other Run buttons were disabled while each scenario ran. There were no browser console errors
 apart from the deliberate 422. Durations vary with CPU load and model latency.
+
+An independent design review followed and changed the layout. Its findings, changes and final verification are in [`FRONTEND_INDEPENDENT_REVIEW.md`](FRONTEND_INDEPENDENT_REVIEW.md).

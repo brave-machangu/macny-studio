@@ -30,7 +30,10 @@ const shot = (name, full = true) => page.screenshot({ path: `${out}/${name}.png`
 async function newCampaign(style) {
   await page.goto(`${BASE}/`);
   await page.getByRole("button", { name: "Load Macny Fashion demo" }).click();
-  if (style) await page.locator("#creative_style").selectOption(style);
+  if (style) {
+    await page.getByText("Optional: location, website and creative settings").click(); // collapsed by default
+    await page.locator("#creative_style").selectOption(style);
+  }
   await page.getByRole("button", { name: "Submit brief and lock facts" }).click();
   await page.getByRole("heading", { name: "Review locked facts" }).waitFor();
   await page.getByRole("button", { name: "Start autonomous execution" }).click();

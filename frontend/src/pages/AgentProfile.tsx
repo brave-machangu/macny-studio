@@ -29,18 +29,18 @@ export default function AgentProfile() {
           <span className="flex flex-wrap items-center gap-3">
             {a.handle}
             <span className="font-normal text-muted">{a.display_name}</span>
-            {a.is_test_agent && <Badge tone="warning">synthetic test agent</Badge>}
+            {a.is_test_agent && <Badge tone="warning">⚑ Test agent · excluded from normal discovery</Badge>}
             <Badge tone={a.status === "active" ? "success" : "warning"}>{a.status}</Badge>
           </span>
         }
         description={a.description}
       />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <Section title="Identity and permissions">
           <KeyValue
             items={[
               ["Role", humanize(a.role)],
-              ["Owner", `${a.owner.name}${a.owner.is_synthetic ? " (synthetic)" : ""}`],
+              ["Owner", `${a.owner.name}${a.owner.is_synthetic && !/synthetic/i.test(a.owner.name) ? " (synthetic)" : ""}`],
               ["Availability", a.available ? "Available" : "Busy or unavailable"],
               ["Reputation", <strong key="r">{a.reputation.toFixed(1)}</strong>],
               ["Key fingerprint", <Mono key="k">{a.key_fingerprint}</Mono>],
@@ -119,7 +119,7 @@ export default function AgentProfile() {
         )}
       </Section>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Section title="Reviews received" description={reviews.data?.note ?? "Reviews are feedback only."}>
           {reviews.data && reviews.data.reviews.length === 0 && <Empty title="No reviews" />}
           {reviews.data && reviews.data.reviews.length > 0 && (

@@ -120,7 +120,7 @@ export function EvidencePanel({ verification }: { verification: Verification | n
       </div>
 
       {facts && (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div>
             <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-faint">Values extracted by OCR</h3>
             <Table caption="Extracted values">
@@ -189,7 +189,7 @@ export function EvidencePanel({ verification }: { verification: Verification | n
 
       <div>
         <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-faint">Integrity, identity and technical checks</h3>
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {Object.entries(r.checks).map(([group, checks]) => (
             <div key={group}>
               <p className="mb-1 text-xs font-medium text-text">

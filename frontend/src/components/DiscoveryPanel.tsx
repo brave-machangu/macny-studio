@@ -48,7 +48,7 @@ export function DiscoveryPanel({ events, agents }: { events: TimelineEvent[]; ag
           </span>
         )}
       </p>
-      {run.selectionExplanation && <p className="mb-2 text-xs leading-relaxed text-muted">{run.selectionExplanation}</p>}
+      {run.selectionExplanation && <p className="mb-2 text-xs leading-relaxed text-muted [overflow-wrap:anywhere]">{run.selectionExplanation}</p>}
       {run.ties.length > 0 && (
         <p className="mb-3 rounded border border-line bg-stone-50 px-2 py-1 text-xs text-muted">
           Tie on score: {run.ties.map((t) => t.join(" = ")).join("; ")}. The backend breaks ties by verified task count, then by

@@ -146,7 +146,7 @@ export function Notice({ tone = "info", children }: { tone?: "info" | "warning";
 
 export function KeyValue({ items }: { items: [ReactNode, ReactNode][] }) {
   return (
-    <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1.5 text-sm">
+    <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 [&>dd]:break-words gap-y-1.5 text-sm">
       {items.map(([k, v], i) => (
         <div key={i} className="contents">
           <dt className="text-muted">{k}</dt>
@@ -159,7 +159,7 @@ export function KeyValue({ items }: { items: [ReactNode, ReactNode][] }) {
 
 export function Mono({ children, title }: { children: ReactNode; title?: string }) {
   return (
-    <span className="font-mono text-xs text-text" title={title}>
+    <span className="break-all font-mono text-xs text-text" title={title}>
       {children}
     </span>
   );

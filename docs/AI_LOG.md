@@ -315,3 +315,23 @@ to stored evidence. Nothing here is reconstructed from memory: an incident with 
 - **Verification:** a headless Chromium run (Playwright, installed only in a scratch directory,
   not a project dependency) drove the judge flows against the live backend. Results are in
   `docs/PHASE_7_WALKTHROUGH.md` §8.
+
+## Phase 7 follow-up — independent frontend review (2026-12-28, Claude Opus 5.5)
+- **What happened:** a separate reviewer subagent inspected the rendered UI read-only at five
+  viewports and scored it **46/100**: honest but generic, with the video and verdict buried. I
+  fixed the P0 and high-impact P1 findings. The reviewer re-inspected and scored it **72/100**,
+  and also found new problems my changes had caused.
+- **What I got wrong:**
+  - The network scaled to about half size, so its text was unreadable.
+  - It showed "Working" on a cancelled campaign and drew edges before the events existed.
+  - The stepper was blank for rejected and cancelled campaigns.
+  - Grids overflowed on phones.
+  - My first fixes introduced a page jump mid-run and a player taller than a laptop screen.
+  - A final check found React Flow nodes vanishing after status refreshes: rebuilt nodes lost
+    their measurements because there was no `onNodesChange`. Fixed with `useNodesState`.
+- **What the browser regression caught:** after the layout change, the stop confirmation
+  disappeared once Stop was no longer offered. Fixed.
+- **Honesty constraint kept:** the bad-work outcome panel only re-presents recorded fields
+  (penalty explanations verbatim, producer selections from discovery events, ledger before
+  and after). The UI computes no new values.
+- Details are in `docs/FRONTEND_INDEPENDENT_REVIEW.md`.

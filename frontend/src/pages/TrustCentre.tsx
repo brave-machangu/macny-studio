@@ -125,7 +125,7 @@ export default function TrustCentre() {
       {list.loading && !list.data && <Loading />}
       <ErrorNotice error={list.error} />
       {list.data && (
-        <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
           {list.data.scenarios.map((s, i) => {
             const copy = SCENARIO_COPY[s.name];
             return (

@@ -54,7 +54,10 @@ export function signed(n: number): string {
 
 export function humanize(code: string | null | undefined): string {
   if (!code) return "—";
-  return code.replace(/[._]/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+  return code
+    .replace(/[._]/g, " ")
+    .replace(/\b(qa|llm|ocr|cta|sha)\b/gi, (w) => w.toUpperCase())
+    .replace(/^\w/, (c) => c.toUpperCase());
 }
 
 export function display(value: unknown): string {

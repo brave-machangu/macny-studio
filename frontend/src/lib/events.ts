@@ -194,7 +194,7 @@ export function discoveryRuns(events: TimelineEvent[], agents: Agent[]): Discove
 }
 
 // ---- per-agent activity ---------------------------------------------------------------------
-export type NodeState = "idle" | "active" | "done" | "failed" | "waiting" | "cancelled";
+export type NodeState = "idle" | "active" | "done" | "failed" | "waiting" | "cancelled" | "rejected";
 
 export interface Activity {
   state: NodeState;
@@ -249,6 +249,44 @@ export function agentActivity(events: TimelineEvent[]): Record<string, Activity>
     else out[handle] = { state: "idle", text: e.explanation, eventId: e.id };
   }
   return out;
+}
+
+/** Handles that actually submitted an artifact, and whether any verdict was issued. Edges in
+ * the network are drawn only once these events exist. */
+export function flowFacts(events: TimelineEvent[]): { submitted: Set<string>; verdictIssued: boolean } {
+  const submitted = new Set<string>();
+  let verdictIssued = false;
+  for (const e of events) {
+    if (e.type === "artifact.submitted" && e.agent?.handle) submitted.add(e.agent.handle);
+    if (e.type === "verification.completed") verdictIssued = true;
+  }
+  return { submitted, verdictIssued };
+}
+
+const TERMINAL = new Set(["cancelled", "approved", "released", "human_rejected", "planning_failed", "render_failed", "needs_human"]);
+
+/** Once a campaign has ended, nothing is still "working": settle live states so the picture
+ * never shows activity the backend has stopped. */
+export function settleState(state: NodeState, campaignStatus: string | undefined): NodeState {
+  if (!campaignStatus || !TERMINAL.has(campaignStatus)) return state;
+  if (state !== "active" && state !== "waiting") return state;
+  return campaignStatus === "cancelled" ? "cancelled" : "done";
+}
+
+/** Furthest happy-path step the events show was reached (used when the campaign left the path). */
+export function reachedPosition(events: TimelineEvent[]): number {
+  let pos = 0;
+  for (const e of events) {
+    const t = e.type;
+    const p = t === "approval.requested" ? 5
+      : t.startsWith("verification.") || t === "artifact.submitted" ? 4
+      : t.startsWith("render.") || t.startsWith("producer.") ? 3
+      : t.startsWith("discovery.") ? 2
+      : t.startsWith("atlas.") || t === "llm.call" ? 1
+      : 0;
+    if (p > pos) pos = p;
+  }
+  return pos;
 }
 
 /** The most recent measurable progress reported by the backend, if any. */

@@ -2,8 +2,9 @@
 
 /* Design tokens. System fonts only: the app runs offline and loads nothing remotely. */
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+  /* Named platform fonts before system-ui so Linux picks Ubuntu/Noto over the wide DejaVu fallback. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto, "Ubuntu Sans", Ubuntu, "Noto Sans", "Liberation Sans", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Ubuntu Mono", "DejaVu Sans Mono", monospace;
 
   --color-ink: #0c0e12; /* navigation */
   --color-ink-2: #161a21;
@@ -14,7 +15,7 @@
   --color-line-strong: #d4cdbf;
   --color-text: #1b1d21;
   --color-muted: #6a655c;
-  --color-faint: #9a948a;
+  --color-faint: #736d64; /* ≥4.5:1 on canvas and white */
 
   --color-brand: #047857; /* emerald: primary actions */
   --color-brand-hover: #065f46;
@@ -33,6 +34,10 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
+  table,
+  dd {
+    font-variant-numeric: tabular-nums;
+  }
   :focus-visible {
     outline: 2px solid var(--color-brand);
     outline-offset: 2px;
@@ -46,4 +51,18 @@
 }
 .react-flow__edge-path {
   stroke-width: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .react-flow__edge.animated path {
+    stroke-dasharray: none !important;
+  }
 }

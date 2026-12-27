@@ -54,6 +54,8 @@ function toApiError(status: number, body: unknown): ApiError {
     return new ApiError(status, d.message ?? problem.title ?? `HTTP ${status}`, d.code ?? null, d);
   }
   if (typeof detail === "string") return new ApiError(status, detail, null, detail);
+  // The Vite proxy answers 502/503/504 without a JSON body when uvicorn is not running.
+  if ([502, 503, 504].includes(status)) return new ApiError(status, "The local API on port 8000 is not reachable. Start uvicorn, then retry.", "network", null);
   return new ApiError(status, problem.title ?? `HTTP ${status}`, null, body);
 }
 

@@ -1,8 +1,9 @@
+import { useRef, type ReactNode } from "react";
 import { urls } from "../api/client";
 import type { Artifact, CampaignStatusSnapshot } from "../api/types";
 import type { Tone } from "../lib/events";
-import { formatBytes, formatMs } from "../lib/format";
-import { Badge, Empty, KeyValue, Mono } from "./ui";
+import { formatBytes, formatMs, shortHash } from "../lib/format";
+import { cx, Empty, KeyValue, Mono } from "./ui";
 
 /** Artifact state as a human should read it. Never says "approved" unless a human approved. */
 export function artifactState(status: CampaignStatusSnapshot): { label: string; tone: Tone } {
@@ -25,55 +26,91 @@ export function artifactState(status: CampaignStatusSnapshot): { label: string; 
   }
 }
 
-export function VideoPanel({ status, artifact }: { status: CampaignStatusSnapshot; artifact: Artifact | null }) {
+/** Text on the ribbon over the player: preview versus approved deliverable, never ambiguous. */
+function ribbon(status: CampaignStatusSnapshot): { text: string; className: string } {
+  const a = status.artifact!;
+  if (status.release.released || a.verification_status === "approved") return { text: "Approved deliverable", className: "bg-emerald-700 text-white" };
+  switch (a.verification_status) {
+    case "verified":
+      return { text: "Verified preview · awaiting your approval", className: "bg-sky-700 text-white" };
+    case "needs_review":
+      return { text: "Preview · evidence inconclusive", className: "bg-amber-500 text-ink" };
+    case "failed":
+      return { text: "Preview · failed verification", className: "bg-red-700 text-white" };
+    case "rejected_by_human":
+      return { text: "Preview · rejected by human", className: "bg-stone-700 text-white" };
+    default:
+      return { text: "Preview · not yet verified", className: "bg-stone-700 text-white" };
+  }
+}
+
+export function VideoPanel({ status, artifact, children }: { status: CampaignStatusSnapshot; artifact: Artifact | null; children?: ReactNode }) {
   const a = status.artifact;
+  const playedOnce = useRef<string | null>(null);
   if (!a) {
     return (
       <Empty title="No video yet">
-        The producer's MP4 appears here once it has been rendered, hashed and submitted. It stays labelled "pending verification"
-        until SENTINEL decides.
+        The producer's MP4 appears here once it has been rendered, hashed and submitted. It stays labelled "not yet verified" until
+        SENTINEL decides.
       </Empty>
     );
   }
-  const state = artifactState(status);
+  const r = ribbon(status);
   const portrait = artifact ? artifact.height > artifact.width : true;
   return (
-    <div className="grid gap-5 md:grid-cols-[auto_minmax(0,1fr)]">
-      <div className="flex justify-center rounded-md bg-ink p-2">
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-[auto_minmax(0,1fr)]">
+      <figure className="mx-auto w-fit overflow-hidden rounded-lg bg-ink">
+        <p className={cx("px-3 py-1.5 text-center text-xs font-semibold uppercase tracking-wide", r.className)}>{r.text}</p>
         <video
           key={a.id}
           src={urls.preview(a.id)}
           controls
           playsInline
           preload="metadata"
-          className="block max-h-[560px] rounded bg-black object-contain"
-          style={{
-            aspectRatio: artifact ? `${artifact.width} / ${artifact.height}` : "9 / 16",
-            width: portrait ? "min(315px, 100%)" : "min(560px, 100%)",
+          // Show a real frame instead of the black first frame; playback still starts at 0.
+          onLoadedMetadata={(e) => {
+            if (playedOnce.current !== a.id) e.currentTarget.currentTime = Math.min(1.5, e.currentTarget.duration / 4);
           }}
-          aria-label="Generated advertisement preview"
+          onPlay={(e) => {
+            if (playedOnce.current !== a.id) {
+              playedOnce.current = a.id;
+              e.currentTarget.currentTime = 0;
+            }
+          }}
+          className="block bg-black object-contain"
+          style={
+            portrait
+              ? { height: "clamp(320px, calc(100vh - 340px), 640px)", aspectRatio: artifact ? `${artifact.width} / ${artifact.height}` : "9 / 16", maxWidth: "100%" }
+              : { width: "min(640px, 100%)", aspectRatio: artifact ? `${artifact.width} / ${artifact.height}` : "16 / 9" }
+          }
+          aria-label={`Generated advertisement: ${r.text}`}
         />
-      </div>
-      <div className="space-y-3">
-        <Badge tone={state.tone}>{state.label}</Badge>
-        {a.verification_status === "pending_verification" && (
-          <p className="text-xs text-muted">This video has not been verified yet. Do not treat it as approved.</p>
-        )}
+      </figure>
+      <div className="min-w-0 space-y-5">
         <KeyValue
           items={[
-            ["Producer", status.partners?.producer?.handle ?? "—"],
-            ["Template", a.template_id ?? "—"],
-            ["Resolution", artifact ? `${artifact.width} × ${artifact.height}` : "—"],
-            ["Duration", artifact ? `${artifact.duration_seconds.toFixed(1)} s at ${artifact.fps} fps` : "—"],
-            ["Codec", artifact?.codec ?? "—"],
-            ["File size", formatBytes(artifact?.size_bytes)],
-            ["Render time", formatMs(artifact?.render_ms)],
-            ["SHA-256", <Mono key="sha" title={a.sha256}>{a.sha256}</Mono>],
+            ["Producer", <strong key="p">{status.partners?.producer?.handle ?? "—"}</strong>],
+            ["Format", artifact ? `${artifact.width} × ${artifact.height} · ${artifact.duration_seconds.toFixed(1)} s` : "—"],
+            ["File", `${formatBytes(artifact?.size_bytes)} · fingerprint ${shortHash(a.sha256, 12)}`],
           ]}
         />
-        <p className="text-[11px] text-faint">
-          Approval is bound to this exact fingerprint; a different file cannot be approved or released in its place.
-        </p>
+        {children}
+        <details className="text-sm">
+          <summary className="cursor-pointer text-xs font-medium text-muted">Technical details</summary>
+          <div className="mt-2">
+            <KeyValue
+              items={[
+                ["Template", a.template_id ?? "—"],
+                ["Frame rate", artifact ? `${artifact.fps} fps` : "—"],
+                ["Codec", artifact?.codec ?? "—"],
+                ["Render time", formatMs(artifact?.render_ms)],
+                ["Artifact ID", <Mono key="id">{a.id}</Mono>],
+                ["SHA-256", <Mono key="sha" title={a.sha256}>{a.sha256}</Mono>],
+              ]}
+            />
+            <p className="mt-2 text-xs text-muted">Approval is bound to this exact SHA-256; a different file cannot be approved or released in its place.</p>
+          </div>
+        </details>
       </div>
     </div>
   );

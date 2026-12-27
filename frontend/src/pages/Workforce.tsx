@@ -2,7 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import type { Agent } from "../api/types";
-import { Badge, ErrorNotice, Loading, Mono, Notice, PageHeader, Section, Table } from "../components/ui";
+import { Badge, ErrorNotice, Loading, Notice, PageHeader, Section, Table } from "../components/ui";
 import { humanize } from "../lib/format";
 import { useAsync } from "../lib/hooks";
 
@@ -16,7 +16,7 @@ function AgentTable({ agents, caption }: { agents: Agent[]; caption: string }) {
           <th>Owner</th>
           <th>Status</th>
           <th className="text-right">Reputation</th>
-          <th>Identity fingerprint</th>
+          <th>Capabilities</th>
           <th />
         </tr>
       </thead>
@@ -28,18 +28,26 @@ function AgentTable({ agents, caption }: { agents: Agent[]; caption: string }) {
                 {a.handle}
               </Link>
               <p className="text-xs text-muted">{a.display_name}</p>
+              {a.is_test_agent && <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-800">⚑ Test agent</p>}
             </td>
             <td className="text-muted">{humanize(a.role)}</td>
             <td className="text-muted">{a.owner.name}</td>
             <td>
-              <Badge tone={a.status === "active" ? (a.available ? "success" : "neutral") : "warning"}>
+              <Badge tone={a.status === "active" ? "neutral" : "warning"}>
                 {a.status}
                 {a.status === "active" && !a.available ? " · busy" : ""}
               </Badge>
             </td>
             <td className="text-right font-mono">{a.reputation.toFixed(1)}</td>
             <td>
-              <Mono>{a.key_fingerprint}</Mono>
+              <div className="flex max-w-[22rem] flex-wrap gap-1">
+                {a.capabilities.slice(0, 4).map((c) => (
+                  <span key={c} className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[11px] text-stone-700">
+                    {c}
+                  </span>
+                ))}
+                {a.capabilities.length > 4 && <span className="text-xs text-muted">+{a.capabilities.length - 4} more</span>}
+              </div>
             </td>
             <td className="text-right">
               <Link to={`/agents/${a.handle}`} className="inline-flex items-center gap-1 text-brand hover:underline" aria-label={`Open ${a.handle} profile`}>
