@@ -196,6 +196,33 @@ Frontend data sources: agent profiles `/api/agents`, reputation history
 verification evidence `/api/verifications/{id}`, previews `/api/artifacts/{id}/preview`,
 Trust Replay = `/timeline` (identical shape to the stream).
 
+## Trust and safety (implemented in Phase 6)
+| Method | Path | Result |
+|---|---|---|
+| POST | `/api/messages` (signed `Envelope` JSON) | bus ingress. 200 `{accepted, reason, message_row_id, event_seq, incidents[]}`; a refusal is `accepted: false` plus the incident, not an HTTP error |
+| POST | `/api/reviews` (signed `review.submit` envelope; payload `{subject, task_ref, rating 1..5, comment}`) | `{message_accepted, review: {status, reasons, misconduct, flags, task_outcome, reputation_effect: 0}}` |
+| POST | `/api/campaigns/{id}/feedback` `{subject, artifact_id, rating, comment}` | 201 human feedback; accepted only after a human decision on that artifact; effect 0 |
+| GET | `/api/reviews?campaign_id=&subject=&status=` · `/api/agents/{ref}/reviews` | reviews with reasons and flags |
+| GET | `/api/security/incidents?campaign_id=` | `{kind, claimed_identity, attributed_to, attribution: registered_key\|none, message_row_id}` |
+| GET | `/api/scenarios` | the three scenarios, the active run, the 50 most recent runs |
+| POST | `/api/scenarios/{name}/run` | **202** `{run_id, status_url, events_url, report_url, sandbox: true}`; **409** `scenario_running` |
+| GET | `/api/scenarios/runs/{run_id}` | `{status: running\|completed\|failed\|cancelled, result: pass\|fail\|inconclusive, checks {passed,total}, reputation, primary_database_unchanged}` |
+| POST | `/api/scenarios/runs/{run_id}/cancel` | cooperative cancel (also cancels the sandbox campaign) → result `inconclusive` |
+| GET | `/api/scenarios/runs/{run_id}/events?after=&limit=` | sandbox events in Trust Replay shape |
+| GET | `/api/scenarios/runs/{run_id}/report?format=json\|md` | the stored report (409 while running) |
+
+**Trust Replay event.** This is the stream shape plus the fields below. Scores come from
+`reputation.changed` rows; nothing is reconstructed.
+```json
+{"id": 64, "timestamp": "…", "agent": {"handle": "REPUTATION"}, "type": "reputation.updated",
+ "decision": "IMPERSONATION", "state": "verified", "evidence_refs": ["incident:…", "reputation:…"],
+ "reputation": {"agent": "MIMIC", "before": 50.0, "after": 30.0, "delta": -20.0,
+                "rule": "IMPERSONATION", "reason": "MIMIC 50 → 30 (-20, IMPERSONATION): …"},
+ "scenario_run_id": "…", "sandbox": true, "fixture": false}
+```
+Fixture actions (what the scenario itself did) are events by `SCENARIO_FIXTURE` with
+`fixture: true`. Everything else is the application's own record.
+
 ## Event types (SSE / replay)
 `campaign.created, campaign.state, agent.thinking (llm call started/finished), discovery.ranked,
 message.accepted, message.rejected, security.incident, artifact.created, verification.completed,

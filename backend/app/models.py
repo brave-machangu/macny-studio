@@ -379,3 +379,49 @@ class CampaignExecution(Base):
     started_at: Mapped[str] = mapped_column(String(40), default=utc_now_iso)
     automation_finished_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
     human_decision_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
+
+
+class SecurityIncident(Base):
+    """A refused, security-relevant action. ``attributed_agent_id`` is set only when the
+    responsible identity is independently established (a signature that verifies against that
+    agent's registered key); otherwise the incident is recorded as unattributed."""
+
+    __tablename__ = "security_incidents"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    kind: Mapped[str] = mapped_column(String(40), index=True)
+    # impersonation | replay | forged_unattributed | unknown_sender | tampered_payload |
+    # unauthorized_action | lookalike_registration | fake_review
+    claimed_identity: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    attributed_agent_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    attribution: Mapped[str] = mapped_column(String(32), default="none")  # registered_key | none
+    message_row_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    campaign_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    details: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[str] = mapped_column(String(40), default=utc_now_iso)
+
+
+class Review(Base):
+    """Feedback about an agent. Never a source of reputation points: only verified task
+    outcomes change scores. A *proven* false claim in a signed review is misconduct."""
+
+    __tablename__ = "reviews"
+    __table_args__ = (Index("ix_review_key", "reviewer_ref", "subject_id", "task_ref"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    source: Mapped[str] = mapped_column(String(16))  # agent | human
+    reviewer_ref: Mapped[str] = mapped_column(String(64))  # agent id or HUMAN_OPERATOR
+    reviewer_handle: Mapped[str] = mapped_column(String(64))
+    subject_id: Mapped[str] = mapped_column(String(36), index=True)
+    campaign_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    task_ref: Mapped[str] = mapped_column(String(80))  # artifact id the review is about
+    rating: Mapped[int] = mapped_column(Integer)
+    comment: Mapped[str] = mapped_column(Text, default="")
+    message_row_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    status: Mapped[str] = mapped_column(String(16))  # accepted | rejected
+    reasons: Mapped[list] = mapped_column(JSON, default=list)
+    misconduct: Mapped[list] = mapped_column(JSON, default=list)  # proven violations only
+    flags: Mapped[list] = mapped_column(JSON, default=list)  # suspicious patterns, no effect
+    task_outcome: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    reputation_effect: Mapped[float] = mapped_column(Float, default=0.0)  # subject: always 0
+    created_at: Mapped[str] = mapped_column(String(40), default=utc_now_iso)

@@ -29,6 +29,7 @@ from app.production.orchestrator import (
     create_execution,
     current_plan,
     latest_execution,
+    sync_execution_stage,
 )
 
 router = APIRouter(tags=["orchestration"])
@@ -555,10 +556,14 @@ async def cancel_campaign(request: Request, session: Session, cid: str, reason: 
     )
     session.commit()
     stopped = await request.app.state.render_manager.cancel_campaign(cid)
+    with request.app.state.session_factory() as s:  # e.g. approved -> cancelled after a decision
+        sync_execution_stage(s, cid)
+        s.commit()
     with request.app.state.session_factory() as s:
         ex = latest_execution(s, cid)
         if ex is not None and ex.status in ("running", "awaiting_human", "cancelled"):
             ex.status = "cancelled"
+            ex.stage = "cancelled"
             ex.metrics = {
                 **(ex.metrics or {}),
                 "cancel_response_ms": round((time.monotonic() - t0) * 1000, 1),

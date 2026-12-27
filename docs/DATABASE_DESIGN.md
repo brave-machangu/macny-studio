@@ -68,3 +68,17 @@ an error instead of guessing a default.
   durations; `human_wait_ms` separate), `started_at`, `automation_finished_at`,
   `human_decision_at`. Partial unique index `ux_execution_running (campaign_id) WHERE
   status='running'` prevents duplicate concurrent executions.
+
+## Phase 6 additions
+- `security_incidents`: `kind` (impersonation | replay | stale_message | forged_unattributed |
+  unknown_sender | tampered_payload | unauthorized_action), `claimed_identity`,
+  `attributed_agent_id` + `attribution` (`registered_key` only when the signature verifies
+  against exactly one registered key, else `none`), `message_row_id`, `campaign_id`, `details`.
+  Evidence for `IMPERSONATION`.
+- `reviews`: `source` (agent | human), reviewer, subject, `task_ref` (artifact id), rating,
+  `status`, `reasons`, `misconduct` (proven only), `flags` (suspicious, no effect),
+  `task_outcome`, `reputation_effect` (always 0 for the subject). Evidence for `FAKE_REVIEW`.
+- `reputation.changed` events now carry `data {agent, previous_score, new_score, delta,
+  rule_id, evidence}` (Trust Replay before/after, written in the ledger transaction).
+- Scenario runs do not use these tables in the primary database: each run has its own
+  `data/scenarios/<run_id>/data/macny.db`.

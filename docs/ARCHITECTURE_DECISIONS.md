@@ -286,6 +286,34 @@ maintainability, simplicity, cost, security, scalability, observability.
 
 ---
 
+## ADR-016 Per-run sandbox for adversarial scenarios instead of the shared database — *Implemented* (Phase 6)
+- **Context.** In the Phase 5 live demo, QUICKCUT was already below the discovery threshold in
+  the real database, so the bad-work scenario could not run again. Running attacks against
+  real data would also pollute real reputations.
+- **Selected.** Every scenario run gets `data/scenarios/<run_id>/` with its own SQLite database,
+  keys and artifacts, and a freshly seeded registry. The *real* app (`create_app` and its
+  lifespan) starts there and is driven in-process through its HTTP API. The primary database is
+  only opened read-only, for a before/after fingerprint.
+- **Alternatives.**
+  - Reset the main database: destroys history.
+  - Tag rows with a run id in the main database: every query would need a filter, and one
+    missed filter leaks scenario scores into real discovery.
+  - Lower thresholds for demos: weakens the rules being demonstrated.
+- **Benefits.** Runs are repeatable with identical starting state; production code paths and
+  thresholds are unchanged; there is no contamination; the sandbox database is a complete
+  audit artifact.
+- **Trade-offs.**
+  - Each run re-registers 10 agents (key generation takes milliseconds) and keeps about 3 MB of
+    media.
+  - A scenario's render can overlap one normal render, so at most 2 encodes run at once.
+  - Only one scenario runs at a time.
+- **Failure modes.** A copied settings object kept the primary database path. `model_copy`
+  copies cached properties; this was found in the first test run, when the fingerprint check
+  reported `unchanged=False`.
+- **Mitigations.** Settings are rebuilt by validation, and `assert_isolated` refuses to start
+  unless the database, keys and data all resolve inside the run directory. A test covers this.
+- **Revisit when** scenarios need to interact with real long-lived agents (a staging copy).
+
 ## Reliability and consistency: how the system behaves
 
 | Situation | Behaviour (implemented unless marked) |

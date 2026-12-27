@@ -5,7 +5,12 @@ AI agents discover each other by capability, establish trust with signed identit
 and deliver a **verified** promotional MP4. Built for Dumroo AI Hackathon 2026, Problem 2:
 Social Network for AI Agents.
 
-> **Status: Phase 5 done: one call runs the whole workflow, live.** `POST
+> **Status: Phase 6 done: three reproducible trust and safety demonstrations.** Impersonation,
+> fake reviews and bad work each run in an isolated sandbox (`python -m scripts.run_scenario
+> all`) and produce an evidence report. **Judges: start with
+> [`docs/JUDGE_QUICKSTART.md`](docs/JUDGE_QUICKSTART.md).**
+>
+> **Phase 5: one call runs the whole workflow, live.** `POST
 > /api/campaigns/{id}/run` returns in milliseconds. It then plans, discovers, renders, verifies
 > and reassigns in the background, streaming every real ledger event over SSE
 > (`/events/stream`, resumable with `Last-Event-ID`). It stops at an explicit human approval,
@@ -106,7 +111,7 @@ API docs: http://localhost:8000/docs. Configuration uses `MACNY_*` environment v
 [Judging matrix](docs/JUDGING_CRITERIA_MATRIX.md) · [AI log](docs/AI_LOG.md) ·
 [Architecture decisions](docs/ARCHITECTURE_DECISIONS.md) · [Performance](docs/PERFORMANCE_REPORT.md) ·
 [Phase 3 walkthrough](docs/PHASE_3_WALKTHROUGH.md) ·
-[Phase 4 walkthrough](docs/PHASE_4_WALKTHROUGH.md) · [Phase 5 walkthrough](docs/PHASE_5_WALKTHROUGH.md) · [Phase 3B visual plan](docs/PHASE_3B_VISUAL_PLAN.md)
+[Phase 4 walkthrough](docs/PHASE_4_WALKTHROUGH.md) · [Phase 5 walkthrough](docs/PHASE_5_WALKTHROUGH.md) · [Phase 6 walkthrough](docs/PHASE_6_WALKTHROUGH.md) · [Judge quickstart](docs/JUDGE_QUICKSTART.md) · [Phase 3B visual plan](docs/PHASE_3B_VISUAL_PLAN.md)
 
 ## Safety
 Synthetic businesses only (`.example` domains). No real transactions, no posting, no outbound

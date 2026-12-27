@@ -25,7 +25,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core import eventlog, identity, policy, reputation
+from app.core import eventlog, identity, incidents, policy, reputation
 from app.core.canonical import canonical_json, sha256_hex
 from app.core.identity import KeyStore
 from app.models import Agent, Message, utc_now_iso
@@ -183,16 +183,68 @@ class MessageBus:
             campaign_id=env.campaign_id,
             data={"message_type": env.type, "sender": env.sender, "recipient": env.recipient},
         )
+        if reason in incidents.BUS_KINDS:
+            self._incident(env, reason, sender, row.row_id)
         if sender is not None and reason == "permission_denied:missing_scope":
             # Proven violation: the signature is valid, so this agent really attempted an action
             # outside its permissions (e.g. a producer issuing its own verdict).
             reputation.apply(
-                self._session, agent_id=sender.id, rule_id="UNAUTHORIZED_ACTION",
-                evidence_id=row.row_id, task_ref=f"message:{row.row_id}",
+                self._session,
+                agent_id=sender.id,
+                rule_id="UNAUTHORIZED_ACTION",
+                evidence_id=row.row_id,
+                task_ref=f"message:{row.row_id}",
                 campaign_id=env.campaign_id,
                 explanation=f"signed '{env.type}' without the required permission",
-            )  # fmt: skip
+            )
         return BusResult(reason is None, reason, row.row_id, event.seq)
+
+    def _incident(self, env: Envelope, reason: str, sender: Agent | None, row_id: str) -> None:
+        """Record a security incident; penalise only an independently established signer."""
+        kind, attributed = incidents.BUS_KINDS[reason], None
+        if reason in ("invalid_signature", "unknown_sender"):
+            attributed = incidents.signer_of(self._session, env.signing_bytes(), env.signature)
+            if reason == "invalid_signature" and attributed is None:
+                kind = "forged_unattributed"
+        elif reason == "permission_denied:missing_scope":
+            attributed = sender  # its own valid signature
+        # A replay carries the genuine sender's signature: it proves nothing about who
+        # replayed it, so it is never attributed to that (innocent) sender.
+        who = attributed.handle if attributed else "unattributed"
+        text = {
+            "impersonation": f"Message claiming to be '{env.sender}' was signed with "
+            f"{who}'s registered key: impersonation refused.",
+            "forged_unattributed": f"Message claiming to be '{env.sender}' carries a signature "
+            "no registered key produced: refused; signer unknown, nobody penalised.",
+            "replay": f"Replay of an already accepted '{env.type}' from '{env.sender}' refused; "
+            "the original sender is not blamed (anyone can resend a captured message).",
+            "unknown_sender": f"Message from unregistered identity '{env.sender}' refused "
+            f"(signer: {who}).",
+            "tampered_payload": "Payload does not match its signed digest: refused.",
+            "stale_message": f"'{env.type}' from '{env.sender}' is outside the accepted time "
+            "window (stale or replayed): refused; not attributed to the named sender.",
+            "unauthorized_action": f"{env.sender} signed '{env.type}' without permission.",
+        }[kind]
+        inc = incidents.record(
+            self._session,
+            kind=kind,
+            explanation=text,
+            claimed_identity=env.sender,
+            attributed=attributed,
+            message_row_id=row_id,
+            campaign_id=env.campaign_id,
+            details={"reason": reason, "message_type": env.type, "recipient": env.recipient},
+        )
+        if kind == "impersonation" and attributed is not None:
+            reputation.apply(
+                self._session,
+                agent_id=attributed.id,
+                rule_id="IMPERSONATION",
+                evidence_id=inc.id,
+                task_ref=f"message:{row_id}",
+                campaign_id=env.campaign_id,
+                explanation=f"signed a '{env.type}' claiming to be {env.sender}",
+            )
 
     def submit(self, env: Envelope) -> BusResult:
         """Validate, persist and log an envelope. Commits the transaction."""

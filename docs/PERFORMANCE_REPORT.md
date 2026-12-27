@@ -152,3 +152,22 @@ Observations (not investigated further, stated honestly):
   agree). `CLOCK_BOOTTIME − CLOCK_MONOTONIC` ≈ 0, so it was not a suspend; the most likely
   cause is a WSL2 wall-clock correction. This is why durations use the monotonic clock and only
   human waiting time uses wall-clock timestamps.
+
+## Phase 6 — scenario runs (measured 2026-12-27)
+Live: `python -m scripts.run_scenario all --repeat 2`, Ollama qwen3:1.7b, default render
+preset, no server running. Durations are monotonic, measured by the runner (whole run including
+sandbox start-up) and by the sandbox execution (stage metrics).
+
+| Run | Total | Planning (LLM) | Render | Verification | Reassignment decision |
+|---|---|---|---|---|---|
+| impersonation #1 | 35.4 s | 13.9 s (cold model) | 9.9 s | 10.8 s | – |
+| impersonation #2 | 33.2 s | not extracted | | | – |
+| fake_reviews #1 / #2 | 31.7 s / 31.8 s | 3.4 s (#1) | 12.1 s (#1) | 15.1 s (#1) | – |
+| bad_work #1 | 72.3 s | 3.5 s | 12.9 + 17.9 s | 18.8 + 18.4 s | 17 ms |
+| bad_work #2 | 57.5 s | 3.9 s | 11.9 + 11.7 s | 13.2 + 16.2 s | 12 ms |
+
+- Sandbox start-up (schema plus 10 fresh key pairs) is part of the totals. It was not
+  measured separately.
+- Each sandbox takes 1.4–2.4 MB on disk.
+- The two bad_work runs differ (72 vs 58 s) in render and OCR time on a shared laptop. This
+  was not investigated further.

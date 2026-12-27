@@ -189,6 +189,8 @@ def test_single_call_campaign_streams_stops_at_gate_then_releases(tmp_path: Path
         assert rel.status_code == 200
         final = api.get(f"/api/campaigns/{cid}/status").json()
         assert final["status"] == "released" and final["release"]["released"]
+        assert final["execution"]["status"] == "completed"
+        assert final["execution"]["stage"] == "released"  # Phase 6: stage mirrors the outcome
         assert final["execution"]["metrics"]["human_wait_ms"] >= 0
         assert "human_wait_ms" not in m  # automated metrics never include human time
         more = parse_sse(stream(api, cid, follow=False, after=ids[-1]))
@@ -227,6 +229,8 @@ def test_failed_work_is_reassigned_and_human_rejection_needs_reason(tmp_path: Pa
         assert api.post(f"/api/campaigns/{cid}/reject", json={"reason": ""}).status_code == 422
         r = api.post(f"/api/campaigns/{cid}/reject", json={"reason": "brand tone not right"})
         assert r.status_code == 201 and r.json()["campaign_status"] == "human_rejected"
+        decided = api.get(f"/api/campaigns/{cid}/status").json()["execution"]
+        assert (decided["status"], decided["stage"]) == ("completed", "rejected")
         assert api.get(f"/api/artifacts/{status['artifact']['id']}/release").status_code == 403
         assert api.get("/api/agents/QUICKCUT/reputation").json()["score"] == 36.0
 

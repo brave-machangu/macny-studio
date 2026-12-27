@@ -39,7 +39,7 @@ def _apply(s, handle, rule, evidence, task="artifact:t1"):
 
 
 def test_every_rule_names_its_evidence_and_neutral_start(session):
-    assert all(r.evidence_type in ("verification", "approval", "message")
+    assert all(r.evidence_type in ("verification", "approval", "message", "incident", "review")
                for r in reputation.RULES.values())  # fmt: skip
     assert {"needs_review", "integrity", "infrastructure", "cancelled"} <= set(reputation.NO_EFFECT)
     assert {a.reputation for a in session.execute(select(Agent)).scalars()} == {50.0}
@@ -197,8 +197,9 @@ def test_reputation_api_exposes_ledger_and_verification(client):
 
 
 def test_no_rule_produces_positive_effect_from_reviews(session):
-    """Reviews and endorsements are not evidence of verified work: no rule uses them."""
-    assert not any(r.evidence_type == "review" for r in reputation.RULES.values())
+    """Reviews are not evidence of verified work: the only review-backed rule (Phase 6,
+    FAKE_REVIEW) penalises the *reviewer* for a proven false claim; none rewards anyone."""
+    assert all(r.delta < 0 for r in reputation.RULES.values() if r.evidence_type == "review")
     positive = {k for k, r in reputation.RULES.items() if r.delta > 0}
     assert {reputation.RULES[k].evidence_type for k in positive} <= {"verification", "approval"}
     assert ReputationEvent.__table__.c.idempotency_key.unique

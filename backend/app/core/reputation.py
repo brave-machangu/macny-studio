@@ -28,6 +28,8 @@ from app.models import (
     Approval,
     Message,
     ReputationEvent,
+    Review,
+    SecurityIncident,
     Verification,
     new_id,
     utc_now_iso,
@@ -65,6 +67,12 @@ RULES: dict[str, Rule] = {
     "UNAUTHORIZED_ACTION": Rule(
         -10, "policy", "message", "authenticated message the sender is not permitted to send"
     ),
+    "IMPERSONATION": Rule(
+        -20, "policy", "incident", "signed a message claiming another agent's identity"
+    ),
+    "FAKE_REVIEW": Rule(
+        -10, "policy", "review", "signed a review whose task claims are provably false"
+    ),
     "CAMPAIGN_DELIVERED": Rule(
         +2, "delivery", "approval", "verified campaign approved for release by a human"
     ),
@@ -83,7 +91,13 @@ class EvidenceMissing(ValueError):
     pass
 
 
-_EVIDENCE_MODELS = {"verification": Verification, "approval": Approval, "message": Message}
+_EVIDENCE_MODELS = {
+    "verification": Verification,
+    "approval": Approval,
+    "message": Message,
+    "incident": SecurityIncident,
+    "review": Review,
+}
 
 
 def clamp(value: float) -> float:
@@ -153,6 +167,15 @@ def apply(
         f"{explanation}"[:500],
         evidence_refs=[f"{rule.evidence_type}:{evidence_id}", f"reputation:{row_id}"],
         campaign_id=campaign_id,
+        data={
+            "agent": agent.handle,
+            "agent_id": agent.id,
+            "rule_id": rule_id,
+            "previous_score": previous,
+            "new_score": new,
+            "delta": round(new - previous, 4),
+            "evidence": f"{rule.evidence_type}:{evidence_id}",
+        },
     )
     row = session.get(ReputationEvent, row_id)
     row.event_seq = ev.seq

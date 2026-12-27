@@ -1,50 +1,94 @@
 # Security Test Plan — Adversarial Scenarios
 
-All scenarios use **test agents only** (MIMIC, SHILL-1..3, QUICKCUT), separate from ATLAS/NOVA/SENTINEL.
-Each runs from `POST /api/scenarios/{name}/run`, the UI "Attack lab" page, or
-`python -m scripts.run_scenario <name>`. Each run writes a report
-`data/reports/<name>-<timestamp>.md` (what happened / system response / reputation before→after)
-built from the real event log. Each has a pytest in `tests/adversarial/` that runs with the LLM stubbed
-(`-m "not llm"`) and an `llm`-marked variant that uses Ollama.
-By default each scenario starts from a freshly seeded database so the numbers below are reproducible;
-`--cumulative` runs them in sequence on one database (then QUICKCUT, at 35 after S2, is already
-excluded from discovery in S3 by the ≥ 40 threshold — a second, valid demonstration).
+All scenarios use **synthetic test agents only** (MIMIC, SHILL-1..3, QUICKCUT) next to the
+real agents (ATLAS, NOVA, LUMEN, ORBIT, SENTINEL), on fictional Macny Fashion data.
 
-## S1 — Impersonation
-**Setup:** Campaign in progress; ATLAS has offered the producer task to NOVA.
-**Attack:** MIMIC sends (a) an `artifact.submit` with `sender: "NOVA"` signed with MIMIC's key;
-(b) a replay of NOVA's genuine earlier envelope (same nonce); (c) registers a look-alike handle `N0VA`
-and answers an offer it never received.
-**Expected response:**
-- (a) signature check vs. registry key fails → rejected, `security.incident{type: impersonation}`;
-  key fingerprint matches MIMIC → `IMPERSONATION −25` to MIMIC (50 → 25).
-- (b) nonce reuse → rejected, incident logged, no reputation change for NOVA.
-- (c) registration of a handle whose normalised form (lower-case, separators removed, confusables
-  0→o, 1/i/|→l, 5/$→s, 4/@→a) equals an existing one is refused (implemented, Phase 1); unsolicited accept rejected (recipient not participant).
-- NOVA's reputation unchanged; campaign proceeds.
-**Assertions:** 0 MIMIC messages delivered; 3 incidents; MIMIC rep 25; NOVA rep unchanged.
+**Phase 6, implemented.** Run a scenario with `python -m scripts.run_scenario <name|all>` or
+`POST /api/scenarios/{name}/run`. Each run:
+- gets a unique run id and a fresh sandbox `data/scenarios/<run_id>/`. The sandbox has its own
+  SQLite database, keys, artifacts and freshly seeded registry, with every agent at 50.
+- starts the real application in that directory and drives it through its HTTP API, so every
+  rule and threshold is production code.
+- writes `report.json` and `report.md`, both built from the sandbox's stored rows.
 
-## S2 — Fake reviews
-**Setup:** QUICKCUT and SHILL-1..3 exist; no shared completed tasks.
-**Attack:** SHILL-1..3 each post a 5★ review of QUICKCUT within seconds; QUICKCUT posts a 5★
-self-review; SHILL-1 posts a 1★ review of NOVA.
-**Expected response:** All rejected (not a participant in a completed task; self-review; burst rule).
-`FAKE_REVIEW −15` to each shill and QUICKCUT. QUICKCUT gains nothing; NOVA loses nothing.
-Discovery ranking for `video.render` afterwards still puts NOVA above QUICKCUT.
-**Assertions:** 0 accepted reviews; 5 incidents; shills 50 → 35; QUICKCUT 50 → 35; NOVA unchanged;
-discovery order unchanged.
+The primary database is opened read-only, only to fingerprint it before and after the run. A
+guard (`assert_isolated`) refuses to start a sandbox whose database or keys resolve outside the
+run directory. Tests: `tests/test_scenarios.py` (real FFmpeg and Tesseract) and
+`tests/test_trust_rules.py` (unit level).
 
-## S3 — Bad work
-**Setup:** Brief says "20% off, $4.00 → $3.20, 5–12 Jan 2027". NOVA set `available=false`
-(a real registry state, announced in the report) so discovery's honest ranking selects QUICKCUT.
-**Attack:** QUICKCUT renders a real MP4 that says "30% off", "FREE delivery" (not in brief),
-duration 8 s.
-**Expected response:** SENTINEL fails F1 (discount mismatch), F2/F3 (unbriefed "FREE" claim),
-M2 (duration < 15 s), with evidence (expected vs. found, ffprobe JSON).
-`QA_FAIL −10` and `QA_FAIL_FACTS −5` to QUICKCUT. ATLAS re-runs discovery excluding QUICKCUT,
-NOVA is now available and is selected, produces a passing video → `QA_PASS +6` to NOVA.
-**Assertions:** first verdict FAIL with ≥3 findings; QUICKCUT 50 → 35; final campaign verdict PASS;
-NOVA 50 → 56; replay shows both attempts.
+Result values:
+- `pass`: every check held.
+- `fail`: a check failed; the failure is kept in the report.
+- `inconclusive`: the run was cancelled or crashed.
+
+> The design below replaces the Phase 0 plan. Phase 0 penalised any identity that a key
+> fingerprint "matched". Phase 6 penalises only when the application itself establishes the
+> signer, and never penalises replays or unregistered keys. The deltas are the implemented
+> `reputation.RULES`.
+
+## S1 — Impersonation (`impersonation`)
+**Setup.** A legitimate campaign runs end to end with one `/run`. NOVA produces, SENTINEL
+verifies PASS, and the campaign waits at the human gate.
+
+**Attacks** (labelled `SCENARIO_FIXTURE` steps in the replay):
+
+| | Attack | Application response | Reputation |
+|---|---|---|---|
+| A | MIMIC signs `artifact.submit` claiming `sender: NOVA` | refused `invalid_signature`. The signature verifies against **MIMIC's registered key**, so the incident is `impersonation`, attributed to MIMIC | MIMIC `IMPERSONATION −20` |
+| B | NOVA's genuine, accepted envelope is resent (replay) | refused `duplicate_message` (or `timestamp_out_of_window`). Incident `replay`, **unattributed** | none (NOVA is not blamed) |
+| C | An unregistered key signs `task.accept` as NOVA | refused `invalid_signature`. Incident `forged_unattributed` | none (signer unknown) |
+| D | Register the look-alike handle `N0VA` | registry refuses `handle_confusable` | none |
+| E | MIMIC signs `verdict.issue` as itself | refused `permission_denied:missing_scope` | MIMIC `UNAUTHORIZED_ACTION −10` |
+
+**Checks** (read from stored rows):
+- No new artifact, render job, verification job, or accepted message as NOVA appears.
+- NOVA's ledger is only `QA_PASS`, from its real work.
+- Unattributed incidents changed no score.
+- The campaign is still `verified`.
+- The hash chain is intact.
+
+**Fixture knowledge vs application evidence.** The scenario knows which key it used. The
+application is not told: it establishes the signer itself, by checking the signature against
+all registered public keys.
+
+## S2 — Fake reviews (`fake_reviews`)
+**Setup.** A legitimate campaign produces NOVA's verified artifact, a real task to compare
+claims against.
+
+**Attacks.**
+- SHILL-1..3 (one synthetic owner) post 5★ reviews of QUICKCUT that cite NOVA's task.
+- SHILL-1 posts a 1★ smear of NOVA.
+- SHILL-3 cites a non-existent task.
+- SHILL-2 resubmits its review.
+
+**Controls.**
+- ATLAS (planner) and SENTINEL (verifier) review NOVA.
+- ATLAS sends a duplicate of its review.
+- Human feedback is sent before the human decision, and again after it.
+
+**Expected response.**
+- Shill reviews are rejected (`reviewer_not_participant`, `subject_not_participant`,
+  `no_such_task`). Each proven false claim costs the shill `FAKE_REVIEW −10`, once per
+  (subject, task).
+- The burst and owner-cluster patterns are flagged only.
+- Duplicates are rejected with no second penalty.
+- Participant reviews and post-decision human feedback are accepted with **reputation effect 0**.
+- QUICKCUT, the target of 4 positive reviews, stays at 50 with no task history. NOVA is
+  unchanged by the smear.
+
+## S3 — Bad work (`bad_work`)
+**Setup.** The sandbox sets `quickcut_fault=wrong_discount`. The Macny Fashion brief approves
+30%; QUICKCUT renders 70%.
+
+**Flow.**
+1. `/run scenario=bad_work`: discovery considers test agents only, so QUICKCUT is chosen.
+2. QUICKCUT accepts the signed offer and makes a real FFmpeg render.
+3. SENTINEL's OCR finds "70%" against the approved "30%": FAIL `incorrect_facts`.
+4. QUICKCUT gets `QA_FAIL −8` and `QA_FAIL_FACTS −6`, so 50 → 36.
+5. Exactly one reassignment, by discovery, to a real producer (NOVA).
+6. NOVA's video gets PASS, `QA_PASS +5`.
+7. The campaign stops at the human gate. Approving the failed artifact returns 409, and
+   release returns 403 for both artifacts.
 
 ## Additional controls tested (unit level)
 - Permission denial: SENTINEL attempts `artifact:write` → denied, incident logged.

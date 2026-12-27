@@ -67,3 +67,13 @@
 - Controlled bad work live (scratch DB): QUICKCUT 70% → FAIL (−14) → reassigned via discovery
   in 35 ms → NOVA PASS → human rejection recorded with reason.
 - Tests: `tests/test_orchestration.py` (11 tests, real FFmpeg/Tesseract).
+
+## Phase 6 evidence (2026-12-27)
+| Mandatory demo | Command | Live result (2 runs each, real Ollama/FFmpeg/Tesseract) |
+|---|---|---|
+| Impersonation | `python -m scripts.run_scenario impersonation` | PASS 16/16 twice; MIMIC 50 → 20 (proven by its own key), NOVA 50 → 55 (own verified work only), replay and unregistered key penalise nobody |
+| Fake reviews | `python -m scripts.run_scenario fake_reviews` | PASS 16/16 twice; QUICKCUT stays 50 after 4 positive fakes, NOVA unaffected by smear, shills 30/40/30, valid controls accepted with effect 0 |
+| Bad work | `python -m scripts.run_scenario bad_work` | PASS 14/14 twice; QUICKCUT 70% → FAIL → 36, reassigned to NOVA → PASS → 55, stopped at human gate |
+- Isolation: each run has its own sandbox; primary database fingerprint 388 events before and
+  after all six runs (`unchanged: true` in every report).
+- Tests: `tests/test_scenarios.py`, `tests/test_trust_rules.py`; regression 302 passed.

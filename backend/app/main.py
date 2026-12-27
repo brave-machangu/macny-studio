@@ -15,6 +15,8 @@ from app.api import (
     health,
     orchestration,
     production,
+    scenarios,
+    trust,
     verification,
 )
 from app.config import Settings
@@ -89,6 +91,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(production.router)
     app.include_router(verification.router)
     app.include_router(orchestration.router)
+    app.include_router(trust.router)
+    app.include_router(scenarios.router)
 
     @app.middleware("http")
     async def loopback_only(request, call_next):

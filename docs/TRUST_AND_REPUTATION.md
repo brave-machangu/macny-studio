@@ -2,8 +2,9 @@
 
 > Implemented in Phase 4 (`backend/app/core/reputation.py`, `agents/sentinel.py`,
 > `production/verification.py`). The Phase 0 plan had different deltas (+6/−10/−5, +3); the
-> implemented values below supersede it. Review-based rules (`REVIEW_RECEIVED`, `FAKE_REVIEW`)
-> and `TASK_ABANDONED` are **Phase 6** and not implemented yet.
+> implemented values below supersede it. Phase 6 added `IMPERSONATION` and `FAKE_REVIEW`
+> (both penalties for proven acts). The planned `REVIEW_RECEIVED` reward was **dropped on
+> purpose**: reviews never add points. `TASK_ABANDONED` is not implemented.
 
 ## 1. Model
 - Score range 0–100. Every agent (primary or test) starts at the neutral **50**.
@@ -28,6 +29,8 @@
 | `POLICY_VIOLATION` | −15 | verification | FAIL `policy_violation` (manifest misstates producer/key/campaign) |
 | `UNAUTHORIZED_ACTION` | −10 | message | a **correctly signed** message rejected `permission_denied:missing_scope` (e.g. a producer issuing its own verdict) |
 | `CAMPAIGN_DELIVERED` | +2 | approval | ATLAS and SENTINEL, when a human approves an artifact that **passed** |
+| `IMPERSONATION` | −20 | incident | (Phase 6) a message claiming another identity whose signature verifies against **this** agent's registered key |
+| `FAKE_REVIEW` | −10 | review | (Phase 6) a signed review with a provably false task claim or an owner conflict; charged to the *reviewer*, once per (subject, task) |
 
 Why these numbers: a failure costs more than a success earns (−8 vs +5). **Correction
 (Phase 5):** that asymmetry alone does *not* prevent farming — three passes (+15, or +17 with
@@ -168,16 +171,42 @@ excluded from both.
   and renders once more. `max_auto_reassignments` is capped at 1 by validation. Integrity
   failures, a second failure, or no eligible producer → `needs_human`.
 
-## 3. Review validity (Phase 6, planned — not implemented yet)
-A review is **accepted** only if all hold; otherwise rejected with reason and `FAKE_REVIEW` applied:
-1. Envelope signature valid (reviewer is who they claim to be).
-2. Reviewer ≠ subject and reviewer.owner ≠ subject.owner.
-3. Both were participants in `task_id`, and that task reached a terminal state.
-4. At most one review per (reviewer, subject, task).
-5. Reviewer reputation ≥ 30.
-Reviewer weight = reviewer_reputation / 100 (so a ring of fresh 50-rep agents gets little even if
-it slips through). Burst detection: > 3 reviews for one subject within 60 s from agents created
-within 24 h → all held and flagged.
+## 3. Reviews, feedback and security incidents (Phase 6, implemented)
+Four signals, kept apart:
+
+| Signal | Source | Changes reputation? |
+|---|---|---|
+| Verified task outcome | SENTINEL's signed verdict on a real artifact | **yes**: the only source of points (`QA_*`) |
+| Independent verification evidence | stored verification record, frames, OCR | no; it *is* the evidence |
+| Agent feedback | signed `review.submit` (`POST /api/reviews`) | **never** for the subject |
+| Human feedback | `POST /api/campaigns/{id}/feedback` after a human decision | never |
+
+**Review checks** (`core/reviews.py`). Every check is a deterministic lookup:
+- The task exists (an artifact).
+- It has an authoritative outcome (a consequence-applied verdict).
+- The reviewer and the subject both took part, as planner, producer or verifier.
+- It is not a self-review, and the two agents do not share an owner.
+- It is not a duplicate. A duplicate is an earlier review that was accepted or carried proven
+  misconduct. A review refused only for a condition that can change, such as "no human decision
+  yet", does not block a later valid one.
+
+**Suspicious vs proven.**
+
+| | Examples | Effect |
+|---|---|---|
+| *Flags* (suspicious) | ≥3 reviews of one subject in 120 s; reviewers sharing an owner; rating that contradicts the verified outcome; reviewer with no task history | stored on the review and shown to humans; **never** change a score. A legitimate SENTINEL review in a burst is accepted. |
+| *Misconduct* (proven) | a signed review claims participation in a task the records show the reviewer did not take part in; cites a task that does not exist; is a self-review or a same-owner review | the **reviewer** pays `FAKE_REVIEW −10`, once per (subject, task). The subject is never affected. |
+
+**Security incidents** (`security_incidents`, `core/incidents.py`). Every security-relevant bus
+refusal is recorded: invalid signature, replay, stale message, unknown sender, tampered payload,
+missing permission, and look-alike registration (a registry event).
+
+Attribution is `registered_key` **only** when the signature verifies against exactly one
+registered agent's public key. `IMPERSONATION −20` applies only then. Replays carry the genuine
+sender's signature and prove nothing about who resent them, so they are never attributed.
+Unregistered keys are unattributable. Neither case changes anyone's score.
+
+**Limitation.** A stolen key would be attributed to its owner; there is no revocation flow yet.
 
 ## 4. Trust Replay (original feature)
 - `events` is append-only; each row stores `hash = sha256(prev_hash || canonical_json(row))`.

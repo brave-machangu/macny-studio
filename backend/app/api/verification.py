@@ -28,7 +28,7 @@ from app.models import (
     VerificationJob,
 )
 from app.production.manager import create_verification_job
-from app.production.orchestrator import record_human_decision
+from app.production.orchestrator import record_human_decision, sync_execution_stage
 from app.production.pipeline import file_sha256
 
 router = APIRouter(tags=["verification"])
@@ -321,6 +321,7 @@ def release(
                 "artifact_sha256": approval.artifact_sha256,
             },
         )
+        sync_execution_stage(session, campaign.id)
         session.commit()
     return FileResponse(
         path,

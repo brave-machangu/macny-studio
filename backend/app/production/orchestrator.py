@@ -374,8 +374,18 @@ async def execute(state, ex_id: str, rt: JobRuntime, slot: asyncio.Semaphore) ->
         _finish(state, ex_id, m, clock, error)
 
 
+def sync_execution_stage(s: Session, cid: str) -> None:
+    """After a human action the latest execution's stage mirrors the campaign state, so status
+    snapshots never show 'awaiting approval' for a decided campaign (history stays in events)."""
+    ex = latest_execution(s, cid)
+    campaign = s.get(Campaign, cid)
+    if ex is not None and campaign is not None and ex.status != "running":
+        ex.stage = STAGES.get(campaign.status, campaign.status)
+
+
 def record_human_decision(s: Session, cid: str, decision: str) -> None:
     """Human waiting time = wall-clock gap between automation end and the decision."""
+    sync_execution_stage(s, cid)
     ex = latest_execution(s, cid)
     if ex is None or ex.automation_finished_at is None or ex.human_decision_at:
         return

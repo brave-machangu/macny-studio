@@ -204,3 +204,27 @@ Format: date · tool/model · what was asked · what was produced · what humans
   verification. We recorded this and did not adjust it.
 - **Test double:** `SlowLLM` in `tests/test_orchestration.py` is labelled. It only delays and
   delegates to the real offline client, so cancellation during planning is deterministic.
+
+## Phase 6 — reproducible trust and safety demonstrations (2026-12-27, Claude Opus 5.5)
+- **Added:**
+  - security incidents with proven-only attribution
+  - review validation that separates suspicious flags from proven misconduct
+  - rules `IMPERSONATION −20` and `FAKE_REVIEW −10`, both charged to the actor and needing a
+    persisted incident or review row
+  - a bus ingress endpoint and the review, feedback and incident APIs
+  - a per-run sandbox scenario framework with JSON and Markdown reports
+  - the scenario API, the `scripts.run_scenario` CLI, and the Phase 5 execution-stage fix
+- **Dropped** the planned `REVIEW_RECEIVED` reward. Reviews never add points.
+- **Changed two Phase 4 tests** that encoded "no rule uses review evidence". The new invariant:
+  no rule backed by a review is positive.
+- **Found while testing:**
+  - **Isolation bug.** `Settings.model_copy` kept the primary database path in a cached
+    property, so the first sandbox wrote into the main database of a *scratch* directory (the
+    real `data/macny.db` was never involved). The report's own fingerprint check flagged
+    `unchanged=False`. Fixed by rebuilding the settings plus an `assert_isolated` guard, with
+    a test.
+  - **Review bug.** The human's correctly refused early feedback blocked the valid later
+    feedback as a "duplicate". The report showed `fail` (15/16). Now only accepted reviews or
+    reviews with proven misconduct count as duplicates.
+- **Test double:** `tests/test_trust_rules.py` replaces only the task lookup (labelled). The
+  scenario tests use real renders and OCR.
