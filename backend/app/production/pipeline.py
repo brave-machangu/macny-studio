@@ -86,6 +86,7 @@ def _log(
     text: str,
     refs: list[str],
     campaign_id: str,
+    data: dict | None = None,
 ) -> None:
     eventlog.append(
         session,
@@ -95,6 +96,7 @@ def _log(
         explanation=text,
         evidence_refs=refs,
         campaign_id=campaign_id,
+        data=data,
     )
 
 
@@ -354,6 +356,11 @@ async def run_job(state, job_id: str, rt: JobRuntime) -> None:
                 f"{outcome.render_ms} ms. Status: pending verification.",
                 [f"artifact:{artifact.id}", f"render_job:{job_id}"],
                 cid,
+                {
+                    "duration_ms": outcome.render_ms,
+                    "stages_ms": watch.as_dict(),
+                    "template_id": output.template_id,
+                },
             )
             s.flush()
 

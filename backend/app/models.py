@@ -13,6 +13,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -50,6 +51,8 @@ class Agent(Base):
     capabilities: Mapped[list[str]] = mapped_column(JSON, default=list)
     permissions: Mapped[list[str]] = mapped_column(JSON, default=list)
     status: Mapped[str] = mapped_column(String(20), default="active")  # active | suspended
+    # Phase 5: human-granted supervised re-evaluation for agents below the discovery threshold.
+    probation: Mapped[bool | None] = mapped_column(Boolean, nullable=True, default=False)
     available: Mapped[bool] = mapped_column(Boolean, default=True)
     is_test_agent: Mapped[bool] = mapped_column(Boolean, default=False)
     public_key: Mapped[str] = mapped_column(String(100))  # base64 raw Ed25519 public key
@@ -105,6 +108,8 @@ class Event(Base):
     timestamp: Mapped[str] = mapped_column(String(40))
     prev_hash: Mapped[str] = mapped_column(String(64))
     hash: Mapped[str] = mapped_column(String(64), unique=True)
+    # Phase 5: structured details (state, duration_ms, progress, message_type). Hashed when set.
+    data: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
 
 class Campaign(Base):
@@ -348,3 +353,29 @@ class Artifact(Base):
     submission_message_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     manifest: Mapped[dict] = mapped_column(JSON)
     created_at: Mapped[str] = mapped_column(String(40), default=utc_now_iso)
+
+
+class CampaignExecution(Base):
+    """One orchestrated run of a campaign (POST /api/campaigns/{id}/run)."""
+
+    __tablename__ = "campaign_executions"
+    __table_args__ = (
+        # At most one running execution per campaign (duplicate-request protection).
+        Index(
+            "ux_execution_running",
+            "campaign_id",
+            unique=True,
+            sqlite_where=text("status = 'running'"),
+        ),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    campaign_id: Mapped[str] = mapped_column(ForeignKey("campaigns.id"), index=True)
+    status: Mapped[str] = mapped_column(String(20), default="running")
+    # running | awaiting_human | completed | failed | cancelled | interrupted
+    stage: Mapped[str] = mapped_column(String(32), default="created")
+    scenario: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    metrics: Mapped[dict] = mapped_column(JSON, default=dict)
+    started_at: Mapped[str] = mapped_column(String(40), default=utc_now_iso)
+    automation_finished_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    human_decision_at: Mapped[str | None] = mapped_column(String(40), nullable=True)

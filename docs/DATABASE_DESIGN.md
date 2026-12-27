@@ -57,3 +57,14 @@ IDs are UUID4 strings; timestamps UTC ISO-8601. JSON columns use SQLite `JSON`.
 Existing databases are upgraded at startup by `db.sync_schema`: missing *nullable* columns are
 added with `ALTER TABLE`, missing indexes created; a missing NOT NULL column stops startup with
 an error instead of guessing a default.
+
+## Phase 5 additions
+- `events.data` (JSON, nullable): structured fields for the live stream (`state`,
+  `previous_state`, `duration_ms`, `progress`, `message_type`, discovery `rank/score/factors`).
+  Included in the event hash only when present, so pre-Phase-5 chains still verify.
+- `agents.probation` (bool, nullable): human-granted supervised probation (no points).
+- `campaign_executions`: one row per `/run` — `status` (running | awaiting_human | completed |
+  failed | cancelled | interrupted), `stage`, `scenario`, `error`, `metrics` (JSON, monotonic
+  durations; `human_wait_ms` separate), `started_at`, `automation_finished_at`,
+  `human_decision_at`. Partial unique index `ux_execution_running (campaign_id) WHERE
+  status='running'` prevents duplicate concurrent executions.

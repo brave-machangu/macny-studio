@@ -114,7 +114,7 @@ async def plan(
     campaign_id: str,
     request: Request,
     session: Annotated[Session, Depends(get_session)],
-    scenario: Literal["bad_work"] | None = None,
+    scenario: Literal["bad_work", "probation"] | None = None,
 ) -> PlanOut:
     """Plan with ATLAS. ``scenario=bad_work`` is the controlled incorrect-work demo: only
     synthetic test agents are eligible as producer (labelled in the plan and the ledger)."""
@@ -149,8 +149,8 @@ async def plan(
 def _mark_failed(session: Session, campaign_id: str) -> None:
     session.rollback()
     c = session.get(Campaign, campaign_id)
-    if c is not None and c.status == "planning":
-        service.transition(session, c, "planning_failed", "SYSTEM")
+    if c is not None and c.status in ("planning", "discovering"):
+        service.transition_if(session, c.id, c.status, "planning_failed", "SYSTEM")
         session.commit()
 
 

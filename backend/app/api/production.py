@@ -196,28 +196,10 @@ async def cancel(
     session: Annotated[Session, Depends(get_session)],
     body: CancelIn | None = None,
 ) -> dict:
-    reason = body.reason if body else "operator request"
-    campaign = _campaign(session, campaign_id)
-    if campaign.status not in service.CANCELLABLE:
-        raise service.CampaignError(
-            "illegal_transition", f"Cannot cancel a campaign in status '{campaign.status}'"
-        )
-    previous = campaign.status
-    service.transition(session, campaign, "cancelled", "OPERATOR")
-    eventlog.append(
-        session,
-        actor="OPERATOR",
-        action="campaign.cancelled",
-        outcome="cancelled",
-        explanation=f"Cancelled by operator from '{previous}': {reason}",
-        evidence_refs=[f"campaign:{campaign_id}"],
-        campaign_id=campaign_id,
+    """Idempotent: stops planning/discovery/render/verification/reassignment work; a repeated
+    request returns 200 with ``already_cancelled``."""
+    from app.api.orchestration import cancel_campaign
+
+    return await cancel_campaign(
+        request, session, campaign_id, body.reason if body else "operator request"
     )
-    session.commit()
-    job_cancelled = await request.app.state.render_manager.cancel_campaign(campaign_id)
-    return {
-        "campaign_id": campaign_id,
-        "status": "cancelled",
-        "previous_status": previous,
-        "render_job_cancelled": job_cancelled,
-    }

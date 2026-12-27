@@ -119,3 +119,36 @@ Choices driven by these numbers:
   change to the bytes or to a threshold/sampling setting forces a fresh inspection.
 - Verification shares the single job slot with rendering (concurrency 1), so OCR never competes
   with an encode for the 4 cores.
+
+## Phase 5 — orchestration and live events (measured 2026-12-27)
+Live server (`uvicorn`, real `data/macny.db`, Ollama qwen3:1.7b warm, FFmpeg, Tesseract), single
+runs — not a statistical benchmark (`data/demo/phase5-20261227T182043Z.json`,
+`data/demo/phase5-badwork.json`). All durations are monotonic-clock measurements in the code.
+
+| Measurement | Correct campaign | Bad work + reassignment (scratch DB) |
+|---|---|---|
+| `/run` server acknowledge | 4.4 ms (client round trip 97 ms) | 14.0 ms |
+| planning total (LLM) | 18.1 s (LLM 18.0 s) | 5.8 s (LLM 5.3 s) |
+| discovery (2 roles) | 43 ms | 254 ms |
+| render | 15.9 s | 22.1 s + 15.9 s |
+| verification | 29.3 s | 28.3 s + 17.4 s |
+| reassignment decision | — | 35 ms |
+| automated total | 63.4 s | 89.9 s |
+| approve + release (client) | 158 ms | — |
+| human waiting time (kept separate) | 161 ms (script approved immediately) | — |
+
+| Cancel (during rendering, live) | |
+|---|---|
+| server `stopped_ms` (CAS + process group kill + task stopped) | 763.8 ms |
+| client round trip | 770.9 ms |
+| repeat cancel | 200 `already_cancelled`, 0 ms |
+
+Observations (not investigated further, stated honestly):
+- Verification on the live server (17–29 s) is slower than the isolated Phase 4 benchmark
+  (14.0 s median) and Phase 5 tests (~11 s with `veryfast`); the live server also holds the
+  Ollama model and an SSE observer polls the DB every 250 ms.
+- For the correct campaign the **wall-clock** span of verification (job `started_at` →
+  `finished_at`, 59 s) is twice the monotonic measurement (29.3 s, two independent timers
+  agree). `CLOCK_BOOTTIME − CLOCK_MONOTONIC` ≈ 0, so it was not a suspend; the most likely
+  cause is a WSL2 wall-clock correction. This is why durations use the monotonic clock and only
+  human waiting time uses wall-clock timestamps.

@@ -185,3 +185,22 @@ Format: date · tool/model · what was asked · what was produced · what humans
   - `tests/test_reputation.py` and the benchmark create labelled fixture verification rows.
   - All verdicts in `tests/test_verification_e2e.py` come from real FFmpeg renders and real
     Tesseract.
+
+## Phase 5 — observable orchestration and live human control (2026-12-27, Claude Opus 5.5)
+- **Added** `production/orchestrator.py` (execution coroutine that reuses Phase 2–4 services),
+  `api/orchestration.py` (run, status, timeline, SSE stream, approve, reject, probation,
+  idempotent cancel), the `campaign_executions` table, the event `data` column (hashed only
+  when present, so old chains still verify), states `discovering`/`reassigning`/`released`,
+  a loopback-only middleware, and startup recovery for interrupted executions.
+- **Corrected** our own docs: asymmetric deltas do not prevent reputation farming by themselves
+  (3 × +5 > 14). Added human-granted probation (no points) instead of changing scoring rules.
+- **Found while testing:**
+  - The cancel response time was lost when the worker finished before the cancel handler
+    recorded it. The handler now records it on an already-cancelled execution.
+  - The live bad-work run on the real database failed planning: QUICKCUT (36) is below the
+    discovery minimum after the Phase 4 demo. That is correct behaviour, so the reassignment
+    demo was run on a fresh scratch database.
+- **Measured.** The wall clock and the monotonic clock disagreed by 30 s during one live
+  verification. We recorded this and did not adjust it.
+- **Test double:** `SlowLLM` in `tests/test_orchestration.py` is labelled. It only delays and
+  delegates to the real offline client, so cancellation during planning is deterministic.

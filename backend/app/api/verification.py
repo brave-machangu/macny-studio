@@ -28,6 +28,7 @@ from app.models import (
     VerificationJob,
 )
 from app.production.manager import create_verification_job
+from app.production.orchestrator import record_human_decision
 from app.production.pipeline import file_sha256
 
 router = APIRouter(tags=["verification"])
@@ -71,6 +72,7 @@ class VerificationJobOut(BaseModel):
 
 class ApprovalIn(BaseModel):
     artifact_id: str
+    artifact_sha256: str | None = Field(None, description="optional: bind to these exact bytes")
     decision: Literal["approve", "reject"]
     note: str = Field("", max_length=500)
     acknowledge_uncertainty: bool = False
@@ -177,13 +179,20 @@ def approve(
     ver = _latest_verification(session, artifact.id)
     if ver is None:
         raise _conflict("not_verified", "Artifact has not been independently verified")
-    if ver.verdict == "fail":
+    if ver.verdict == "fail" and body.decision == "approve":
         raise _conflict(
             "verification_failed",
             "A failed artifact cannot be approved; a human may only reject it",
         )
-    if campaign.status not in ("verified", "needs_review"):
+    if body.decision == "reject" and len(body.note.strip()) < 3:
+        raise _conflict("reason_required", "A rejection must record a reason (note)")
+    allowed = ("verified", "needs_review") + (("needs_human",) if body.decision == "reject" else ())
+    if campaign.status not in allowed:
         raise _conflict("illegal_transition", f"Campaign is '{campaign.status}'")
+    if body.artifact_sha256 and body.artifact_sha256 != ver.artifact_sha256:
+        raise _conflict(
+            "artifact_mismatch", "The decision names different bytes than were verified"
+        )
     if (
         body.decision == "approve"
         and ver.verdict == "needs_review"
@@ -195,7 +204,7 @@ def approve(
             "reviewing the evidence: " + (ver.explanation or ""),
         )
     current = file_sha256(st.data_dir / artifact.file_path)
-    if current != ver.artifact_sha256:
+    if current != ver.artifact_sha256 and body.decision == "approve":
         raise _conflict("integrity_failure", "File changed since verification; re-verify")
     approval = Approval(
         campaign_id=campaign.id,
@@ -224,7 +233,15 @@ def approve(
         + f"). {body.note}".strip(),
         evidence_refs=[f"approval:{approval.id}", f"verification:{ver.id}"],
         campaign_id=campaign.id,
+        data={
+            "state": new_status,
+            "artifact_id": artifact.id,
+            "artifact_sha256": current,
+            "verdict": ver.verdict,
+            "decision": body.decision,
+        },
     )
+    record_human_decision(session, campaign.id, body.decision)
     rewarded = []
     if body.decision == "approve" and ver.verdict == "pass":  # uncertain work earns nothing
         plan = session.get(CampaignPlan, artifact.plan_id)
@@ -273,7 +290,7 @@ def release(
                 "released. Use /preview for labelled previews.",
             },
         )
-    if campaign.status != "approved":
+    if campaign.status not in ("approved", "released"):
         raise HTTPException(
             403, {"code": "not_released", "message": f"Campaign is '{campaign.status}'"}
         )
@@ -284,6 +301,27 @@ def release(
         or approval.artifact_sha256 != ver.artifact_sha256
     ):
         raise _conflict("integrity_failure", "File differs from the verified, approved bytes")
+    if transition_if(session, campaign.id, "approved", "released", HUMAN):  # first delivery
+        eventlog.append(
+            session,
+            actor=HUMAN,
+            action="campaign.released",
+            outcome="released",
+            explanation="The human-approved, verified artifact was delivered "
+            f"(sha256 {approval.artifact_sha256[:12]}…).",
+            evidence_refs=[
+                f"approval:{approval.id}",
+                f"verification:{ver.id}",
+                f"artifact:{artifact.id}",
+            ],
+            campaign_id=campaign.id,
+            data={
+                "state": "released",
+                "artifact_id": artifact.id,
+                "artifact_sha256": approval.artifact_sha256,
+            },
+        )
+        session.commit()
     return FileResponse(
         path,
         media_type="video/mp4",

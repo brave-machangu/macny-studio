@@ -30,12 +30,24 @@ class RenderManager:
     def start_verification(self, job_id: str, campaign_id: str) -> None:
         self._spawn(job_id, campaign_id, self._verify)
 
-    def _spawn(self, job_id: str, campaign_id: str, body) -> None:
+    def start_execution(self, execution_id: str, campaign_id: str) -> None:
+        """Orchestrated run: takes the job slot itself, only around render/verify steps."""
+        from app.production.orchestrator import execute
+
+        async def body(job_id: str, rt: JobRuntime):
+            await execute(self._state, job_id, rt, self._semaphore)
+
+        self._spawn(execution_id, campaign_id, body, hold_slot=False)
+
+    def _spawn(self, job_id: str, campaign_id: str, body, hold_slot: bool = True) -> None:
         rt = JobRuntime(asyncio.Event(), ProcessHandle())
 
         async def runner() -> None:
             try:
-                async with self._semaphore:
+                if hold_slot:
+                    async with self._semaphore:
+                        follow_up = await body(job_id, rt)
+                else:
                     follow_up = await body(job_id, rt)
             finally:
                 self._jobs.pop(job_id, None)

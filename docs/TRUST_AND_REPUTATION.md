@@ -29,8 +29,16 @@
 | `UNAUTHORIZED_ACTION` | −10 | message | a **correctly signed** message rejected `permission_denied:missing_scope` (e.g. a producer issuing its own verdict) |
 | `CAMPAIGN_DELIVERED` | +2 | approval | ATLAS and SENTINEL, when a human approves an artifact that **passed** |
 
-Why these numbers: a failure costs more than a success earns (−8 vs +5) so a producer cannot
-"average out" bad work with volume; wrong prices/discounts cost extra (−14 total) because they
+Why these numbers: a failure costs more than a success earns (−8 vs +5). **Correction
+(Phase 5):** that asymmetry alone does *not* prevent farming — three passes (+15, or +17 with
+`RECOVERY_BONUS`) outweigh one wrong-price claim (−14), so a producer that is right ~75 % of the
+time drifts upward. What actually limits farming is structural, not arithmetic: (1) only
+SENTINEL's signed verdict on a real artifact earns points, and SENTINEL is never the producer or
+its owner; (2) one unique ledger row per (rule, agent, task), so a task cannot be counted twice;
+(3) the success-rate factor in discovery (Beta(2,2)) and the 3-consecutive-fail suspension react
+to failure *rate*, not only the score; (4) human reviews never add points (Phase 6 keeps it so);
+(5) below 40 an agent receives no new work at all, so it cannot earn its way back — see §2c
+probation. Wrong prices/discounts cost extra (−14 total) because they
 are the commercial harm the system exists to prevent; one failure from neutral (50 → 36) already
 drops a producer below discovery's minimum reputation (40), so a second campaign does not go to
 it until a human reinstates/reviews. The values are judgement calls, not tuned on data.
@@ -145,6 +153,15 @@ excluded from both.
 - Recovery is human-controlled: `POST /api/agents/{id}/reinstate {reason}` lifts the suspension
   but **never edits the score**; an agent below 40 still is not selected until a human picks it
   or the threshold changes. A later PASS after a FAIL earns `RECOVERY_BONUS`.
+- **Supervised probation (Phase 5).** Below the discovery minimum an agent would never get
+  another task, so it could never recover. A human may place it on probation
+  (`POST /api/agents/{id}/probation {reason}`): no points are granted, the score is unchanged,
+  and the agent is selectable **only** when a human runs a campaign with `scenario=probation`
+  (discovery `probation_only`). Each probation verdict settles it
+  (`reputation.settle_probation`): FAIL → suspended (`probation_failed`); PASS that lifts the
+  score to ≥ 40 → probation ends (`probation_completed`); otherwise it continues. Points still
+  come only from SENTINEL verdicts on real work. An agent cannot place itself on probation (it
+  is a human endpoint, not a bus message type), and no human review adds points.
 - Reassignment: after a FAIL in `incorrect_facts`, `poor_quality` or `policy_violation`, ATLAS
   re-runs discovery in normal mode (no test agents) **excluding every producer that failed the
   campaign**, records `plan.reassignment {from_plan_id, from_producer_id, reason, evidence}`

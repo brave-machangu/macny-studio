@@ -181,6 +181,7 @@ class MessageBus:
             explanation=explanation,
             evidence_refs=[f"message:{row.row_id}"],
             campaign_id=env.campaign_id,
+            data={"message_type": env.type, "sender": env.sender, "recipient": env.recipient},
         )
         if sender is not None and reason == "permission_denied:missing_scope":
             # Proven violation: the signature is valid, so this agent really attempted an action

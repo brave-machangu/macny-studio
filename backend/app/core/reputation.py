@@ -95,9 +95,15 @@ def idempotency_key(rule_id: str, agent_id: str, task_ref: str) -> str:
 
 
 def apply(
-    session: Session, *, agent_id: str, rule_id: str, evidence_id: str, task_ref: str,
-    campaign_id: str | None, explanation: str,
-) -> ReputationEvent | None:  # fmt: skip
+    session: Session,
+    *,
+    agent_id: str,
+    rule_id: str,
+    evidence_id: str,
+    task_ref: str,
+    campaign_id: str | None,
+    explanation: str,
+) -> ReputationEvent | None:
     """Apply one rule once. Returns the ledger row, or None if this effect already exists.
 
     Joins the caller's transaction (the caller commits): the score change, the ledger row and
@@ -114,26 +120,40 @@ def apply(
     # 2. Insert the ledger row unless this rule already affected this agent for this task.
     row_id = new_id()
     inserted = session.execute(
-        sqlite_insert(ReputationEvent).values(
-            id=row_id, agent_id=agent_id, rule_id=rule_id, category=rule.category,
-            previous_score=previous, delta=round(new - previous, 4), rule_delta=rule.delta,
-            new_score=new, evidence_type=rule.evidence_type, evidence_id=evidence_id,
-            task_ref=task_ref, campaign_id=campaign_id, explanation=explanation[:500],
+        sqlite_insert(ReputationEvent)
+        .values(
+            id=row_id,
+            agent_id=agent_id,
+            rule_id=rule_id,
+            category=rule.category,
+            previous_score=previous,
+            delta=round(new - previous, 4),
+            rule_delta=rule.delta,
+            new_score=new,
+            evidence_type=rule.evidence_type,
+            evidence_id=evidence_id,
+            task_ref=task_ref,
+            campaign_id=campaign_id,
+            explanation=explanation[:500],
             idempotency_key=idempotency_key(rule_id, agent_id, task_ref),
             created_at=utc_now_iso(),
-        ).on_conflict_do_nothing(index_elements=["idempotency_key"])
-    ).rowcount  # fmt: skip
+        )
+        .on_conflict_do_nothing(index_elements=["idempotency_key"])
+    ).rowcount
     if inserted == 0:
         return None
     # 3. Update the cached score and the audit log in the same transaction.
     agent.reputation = new
     ev = eventlog.append(
-        session, actor="REPUTATION", action="reputation.changed", outcome=rule_id,
+        session,
+        actor="REPUTATION",
+        action="reputation.changed",
+        outcome=rule_id,
         explanation=f"{agent.handle} {previous:g} → {new:g} ({rule.delta:+g}, {rule_id}): "
         f"{explanation}"[:500],
         evidence_refs=[f"{rule.evidence_type}:{evidence_id}", f"reputation:{row_id}"],
         campaign_id=campaign_id,
-    )  # fmt: skip
+    )
     row = session.get(ReputationEvent, row_id)
     row.event_seq = ev.seq
     session.flush()
@@ -236,3 +256,60 @@ def enforce_suspension(
 
 def count_entries(session: Session) -> int:
     return session.execute(select(func.count()).select_from(ReputationEvent)).scalar_one()
+
+
+# ---- probation (supervised re-evaluation) ----------------------------------------------------
+def settle_probation(
+    session: Session, agent: Agent, *, verdict: str, min_reputation: float, evidence_ref: str
+) -> str | None:
+    """After a verdict on work by an agent on probation: a FAIL suspends it again; a PASS that
+    lifts its earned score back to the discovery minimum ends probation. The score itself only
+    ever changes through the normal verified-work rules above."""
+    if not agent.probation or verdict == "needs_review":
+        return None
+    if verdict == "fail":
+        agent.probation, agent.status, outcome = False, "suspended", "probation_failed"
+        text = f"{agent.handle} failed supervised re-evaluation: suspended for human review."
+    elif agent.reputation >= min_reputation:
+        agent.probation, outcome = False, "probation_completed"
+        text = (
+            f"{agent.handle} earned {agent.reputation:g} ≥ {min_reputation:g} through "
+            "independently verified work: normal discovery eligibility restored."
+        )
+    else:
+        outcome = "probation_continues"
+        text = (
+            f"{agent.handle} passed but is at {agent.reputation:g} < {min_reputation:g}: "
+            "remains on probation."
+        )
+    eventlog.append(
+        session,
+        actor="REPUTATION",
+        action=f"agent.{outcome}",
+        outcome=outcome,
+        explanation=text,
+        evidence_refs=[evidence_ref, f"agent:{agent.id}"],
+        campaign_id=None,
+    )
+    return outcome
+
+
+def grant_probation(session: Session, agent: Agent, *, reason: str, actor: str) -> None:
+    """Human decision: allow an agent below the discovery minimum to be *considered* for
+    supervised re-evaluation campaigns. Grants no points; never callable by an agent."""
+    if agent.is_test_agent is None:
+        raise ValueError("unknown agent")
+    agent.probation = True
+    if agent.status == "suspended":
+        agent.status = "active"
+    eventlog.append(
+        session,
+        actor=actor,
+        action="agent.probation_granted",
+        outcome="probation",
+        explanation=f"{agent.handle} placed on supervised probation at "
+        f"{agent.reputation:g}: {reason}. Score unchanged; only independently verified "
+        "work in probation campaigns can change it.",
+        evidence_refs=[f"agent:{agent.id}"],
+        campaign_id=None,
+    )

@@ -248,15 +248,20 @@ maintainability, simplicity, cost, security, scalability, observability.
 - **Revisit when:** OCR time dominates the latency budget. Sample fewer variants once
   per-producer reliability is known.
 
-## ADR-014 Server-Sent Events instead of WebSockets — *Proposed* (Phase 5)
+## ADR-014 Server-Sent Events instead of WebSockets — *Implemented* (Phase 5)
 - **Context:** The UI needs a live feed of ledger events; clients only receive.
-- **Selected (planned):** SSE over the event sequence number with `Last-Event-ID` resume.
+- **Selected:** SSE per campaign (`/api/campaigns/{id}/events/stream`), id = ledger `seq`,
+  `Last-Event-ID`/`?after=` resume, DB polling every 250 ms (no in-memory broker), 15 s heartbeat
+  comments. Commands stay ordinary POSTs.
 - **Alternatives:** WebSockets; polling `/api/events?after=`.
 - **Benefits:** plain HTTP, automatic reconnect, resume by sequence number, no extra library.
 - **Trade-offs:** one-way only; browsers limit connections per origin over HTTP/1.1.
-- **Failure modes:** dropped connections lose events.
-- **Mitigations:** resume from the last sequence; polling remains available.
-- **Evidence:** none yet. `GET /api/events` with paging exists and is tested.
+- **Failure modes:** dropped connections lose events; many observers multiply DB polls.
+- **Mitigations:** resume from the last sequence (ids are permanent ledger numbers); `/timeline`
+  returns the same objects for history; polling cost is one indexed query per observer.
+- **Evidence:** `tests/test_orchestration.py` (ordering, two observers identical, Last-Event-ID
+  and `?after` give exactly the missed ids, heartbeats); live demo: observer disconnected after
+  20 events, reconnected with `Last-Event-ID: 286`, received the remaining 37, ids contiguous.
 - **Revisit when:** the UI needs to send interactive commands over the same channel.
 
 ## ADR-015 Strict verification instead of maximum availability — *Implemented*

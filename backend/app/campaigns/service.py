@@ -37,7 +37,9 @@ FACT_COLUMNS = (
 # Allowed status transitions (later phases extend this table).
 TRANSITIONS: dict[str, set[str]] = {
     "submitted": {"planning", "cancelled"},
-    "planning": {"planned", "planning_failed", "cancelled"},
+    # planning = ATLAS creative strategy (LLM); discovering = producer + verifier discovery
+    "planning": {"discovering", "planned", "planning_failed", "cancelled"},
+    "discovering": {"planned", "planning_failed", "cancelled"},
     "planned": {"planning", "rendering", "cancelled"},
     "planning_failed": {"planning", "cancelled"},
     "rendering": {"awaiting_verification", "render_failed", "cancelled"},
@@ -51,14 +53,54 @@ TRANSITIONS: dict[str, set[str]] = {
         "awaiting_verification",
         "cancelled",
     },
+    # verified = awaiting human approval of a PASS
     "verified": {"approved", "human_rejected", "cancelled"},
     "needs_review": {"approved", "human_rejected", "awaiting_verification", "cancelled"},
-    # verification_failed -> rendering: the single automatic reassignment
-    "verification_failed": {"rendering", "needs_human", "cancelled"},
-    "needs_human": {"planning", "cancelled"},
+    # the single automatic reassignment goes through 'reassigning'
+    "verification_failed": {"reassigning", "needs_human", "cancelled"},
+    "reassigning": {"rendering", "needs_human", "cancelled"},
+    "needs_human": {"planning", "human_rejected", "cancelled"},
     "human_rejected": {"planning", "cancelled"},
-    "approved": set(),
+    "approved": {"released", "cancelled"},
+    "released": set(),
     "cancelled": set(),
+}
+
+# Frontend-facing lifecycle stage for every stored status (docs/PHASE_5_WALKTHROUGH.md).
+STAGES: dict[str, str] = {
+    "submitted": "created",
+    "planning": "planning",
+    "discovering": "discovering",
+    "planned": "planned",
+    "rendering": "rendering",
+    "awaiting_verification": "awaiting_verification",
+    "verifying": "verifying",
+    "verification_failed": "reassigning",
+    "reassigning": "reassigning",
+    "needs_review": "needs_review",
+    "verified": "awaiting_human_approval",
+    "approved": "approved",
+    "released": "released",
+    "cancelled": "cancelled",
+    "planning_failed": "failed",
+    "render_failed": "failed",
+    "needs_human": "failed",
+    "human_rejected": "rejected",
+}
+# States in which no automated work is pending (a human or a retry must act next).
+RESTING = {
+    "submitted",
+    "planned",
+    "planning_failed",
+    "render_failed",
+    "awaiting_verification",
+    "verified",
+    "needs_review",
+    "needs_human",
+    "human_rejected",
+    "approved",
+    "released",
+    "cancelled",
 }
 CANCELLABLE = {s for s, nxt in TRANSITIONS.items() if "cancelled" in nxt}
 
@@ -248,6 +290,7 @@ def transition(session: Session, campaign: Campaign, new_status: str, actor: str
         explanation=f"Campaign status {old} → {new_status}.",
         evidence_refs=[f"campaign:{campaign.id}"],
         campaign_id=campaign.id,
+        data={"state": new_status, "previous_state": old},
     )
 
 
@@ -277,6 +320,7 @@ def transition_if(
         explanation=f"Campaign status {expected} → {new_status}.",
         evidence_refs=[f"campaign:{campaign_id}"],
         campaign_id=campaign_id,
+        data={"state": new_status, "previous_state": expected},
     )
     return True
 

@@ -54,3 +54,16 @@
   truncated and corrupt files → FAIL poor_quality; file changed after submission → FAIL
   integrity with no penalty; low-confidence (threshold-driven) and missing tesseract → NEEDS_REVIEW
   with no penalty. Reputation and reassignment details: `PHASE_4_WALKTHROUGH.md`.
+
+## Phase 5 evidence (2026-12-27)
+- One request runs the workflow: `POST /run` → 202 (server acknowledge 4.4 ms) → real LLM plan
+  → discovery → signed offer/accept → render → SENTINEL PASS → `approval.requested`, stopped
+  at the human gate (release 403 until approval). Approve → release 200 → `released`.
+- Observable: 57 real events for one campaign over SSE, each with agent, state, explanation and
+  evidence; measured durations and fact-check progress (`done/total required facts`) only where
+  measured. Reconnect with `Last-Event-ID` delivered exactly the missed events.
+- Human control: cancel during planning/rendering/verifying/reassignment (tests), live cancel
+  during rendering answered in 764 ms, repeat cancel idempotent, no agent penalised.
+- Controlled bad work live (scratch DB): QUICKCUT 70% → FAIL (−14) → reassigned via discovery
+  in 35 ms → NOVA PASS → human rejection recorded with reason.
+- Tests: `tests/test_orchestration.py` (11 tests, real FFmpeg/Tesseract).

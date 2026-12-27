@@ -47,6 +47,15 @@ async def run_verification_job(state, job_id: str, cancel: asyncio.Event) -> str
             if cancel.is_set():
                 raise ffmpeg.ProcessCancelled()
             job.status, job.started_at = "running", utc_now_iso()
+            eventlog.append(
+                s,
+                actor=s.get(Agent, job.verifier_id).handle,
+                action="verification.started",
+                outcome="running",
+                explanation="SENTINEL started independent inspection of the signed submission.",
+                evidence_refs=[f"verification_job:{job_id}", f"artifact:{job.artifact_id}"],
+                campaign_id=cid,
+            )
             s.commit()
             sentinel = Sentinel(state, s.get(Agent, job.verifier_id))
             verification, cached = await sentinel.verify(s, job, cancel)
@@ -68,7 +77,7 @@ async def run_verification_job(state, job_id: str, cancel: asyncio.Event) -> str
                 transition_if(s, cid, "verifying", NEXT_STATUS[verification.verdict], "SYSTEM")
                 s.commit()
                 return None
-            return accept_verdict(state, s, verification.verdict_message_id)
+            return accept_verdict(state, s, verification.verdict_message_id, cancel)
         except ffmpeg.ProcessCancelled:
             s.rollback()
             s.expire_all()
@@ -135,7 +144,7 @@ def _validate_verdict(s: Session, msg: Message | None) -> Verification:
     return verification
 
 
-def accept_verdict(state, s: Session, message_row_id: str) -> str | None:
+def accept_verdict(state, s: Session, message_row_id: str, cancel=None) -> str | None:
     """Coordinator (ATLAS) consumes a signed verdict exactly once."""
     msg = s.get(Message, message_row_id)
     try:
@@ -210,14 +219,39 @@ def accept_verdict(state, s: Session, message_row_id: str) -> str | None:
         consecutive_fails=st.reputation_consecutive_fail_suspend,
         evidence_ref=f"verification:{vid}",
     )
+    reputation.settle_probation(
+        s,
+        producer,
+        verdict=verdict,
+        min_reputation=st.discovery_min_reputation,
+        evidence_ref=f"verification:{vid}",
+    )
+    if moved and verdict in ("pass", "needs_review"):
+        eventlog.append(
+            s,
+            actor="ATLAS",
+            action="approval.requested",
+            outcome="waiting",
+            explanation=(
+                "Verified artifact" if verdict == "pass" else "Inconclusive verification: artifact"
+            )
+            + " awaits an explicit human decision; nothing is released automatically.",
+            evidence_refs=[f"verification:{vid}", f"artifact:{artifact.id}"],
+            campaign_id=campaign.id,
+            data={
+                "state": NEXT_STATUS[verdict],
+                "artifact_id": artifact.id,
+                "artifact_sha256": verification.artifact_sha256,
+            },
+        )
     s.commit()
 
     if verdict == "fail":
-        return _after_failure(state, s, campaign, artifact, verification)
+        return _after_failure(state, s, campaign, artifact, verification, cancel)
     return None
 
 
-def _after_failure(state, s, campaign, artifact, verification) -> str | None:
+def _after_failure(state, s, campaign, artifact, verification, cancel=None) -> str | None:
     st = state.settings
     plan = s.get(CampaignPlan, artifact.plan_id)
     plans = (
@@ -232,7 +266,13 @@ def _after_failure(state, s, campaign, artifact, verification) -> str | None:
     elif used >= st.max_auto_reassignments:
         reason = f"automatic reassignment limit ({st.max_auto_reassignments}) reached"
     new_plan = None
-    if reason is None:
+    if reason is None:  # the reassignment itself is a visible, cancellable stage
+        if not transition_if(s, campaign.id, "verification_failed", "reassigning", "ATLAS"):
+            s.commit()
+            return None  # cancelled meanwhile
+        s.commit()
+        if cancel is not None and cancel.is_set():
+            return None
         failed = sorted(
             set(
                 s.execute(
@@ -264,8 +304,13 @@ def _after_failure(state, s, campaign, artifact, verification) -> str | None:
         )
         if new_plan is None:
             reason = "no other eligible producer"
+    from_state = (
+        "reassigning"
+        if s.get(Campaign, campaign.id, populate_existing=True).status == "reassigning"
+        else "verification_failed"
+    )
     if new_plan is None:
-        transition_if(s, campaign.id, "verification_failed", "needs_human", "ATLAS")
+        transition_if(s, campaign.id, from_state, "needs_human", "ATLAS")
         eventlog.append(
             s,
             actor="ATLAS",
@@ -277,7 +322,9 @@ def _after_failure(state, s, campaign, artifact, verification) -> str | None:
         )
         s.commit()
         return None
-    transition_if(s, campaign.id, "verification_failed", "rendering", "ATLAS")
+    if not transition_if(s, campaign.id, "reassigning", "rendering", "ATLAS"):
+        s.commit()  # cancelled during reassignment: the new plan stays as evidence, no render
+        return None
     job = RenderJob(campaign_id=campaign.id, plan_id=new_plan.id, producer_id=new_plan.producer_id)
     s.add(job)
     s.flush()

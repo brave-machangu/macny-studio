@@ -67,6 +67,9 @@ class DiscoveryRequest:
     min_reputation: float = 40.0
     include_test_agents: bool = False
     test_agents_only: bool = False  # controlled scenarios (synthetic adversarial agents)
+    # Supervised re-evaluation: only agents a human placed on probation; the minimum
+    # reputation is waived for them (that is the point), every other filter still applies.
+    probation_only: bool = False
     success_prior: float = 2.0  # Beta(a, a): (passes + a) / (verified + 2a)
     exclude_agent_ids: tuple[str, ...] = ()
     conflict_owner_ids: tuple[str, ...] = ()  # e.g. the selected producer's owner
@@ -152,7 +155,9 @@ def _eligibility(agent: Agent, req: DiscoveryRequest) -> list[str]:
         reasons.append(f"status_{agent.status}")
     if not agent.available:
         reasons.append("unavailable")
-    if agent.reputation < req.min_reputation:
+    if req.probation_only and not agent.probation:
+        reasons.append("scenario_requires_probation")
+    if agent.reputation < req.min_reputation and not (req.probation_only and agent.probation):
         reasons.append(f"reputation_below_{req.min_reputation:g}")
     if agent.id in req.exclude_agent_ids:
         reasons.append("excluded_for_this_task")
@@ -237,6 +242,28 @@ def discover(
     )
     session.add(run)
     session.flush()
+    if purpose in ("plan", "reassignment"):  # real campaign decisions are streamed per candidate
+        for c in ordered:
+            eventlog.append(
+                session,
+                actor=requested_by,
+                action="discovery.candidate_evaluated",
+                outcome="eligible" if c.eligible else "rejected",
+                explanation=(
+                    f"{c.handle} for {req.role}: rank {c.rank}, score {c.score:.4f}"
+                    if c.eligible
+                    else f"{c.handle} for {req.role}: rejected ({', '.join(c.rejection_reasons)})"
+                ),
+                evidence_refs=[f"discovery:{run.id}", f"agent:{c.agent_id}"],
+                campaign_id=campaign_id,
+                data={
+                    "role": req.role,
+                    "rank": c.rank,
+                    "score": c.score,
+                    "factors": c.factors,
+                    "rejection_reasons": c.rejection_reasons,
+                },
+            )
     rejected = [f"{c.handle}({c.rejection_reasons[0]})" for c in ordered if not c.eligible]
     if selected:
         summary = (
@@ -255,5 +282,11 @@ def discover(
         explanation=summary,
         evidence_refs=[f"discovery:{run.id}"],
         campaign_id=campaign_id,
+        data={
+            "role": req.role,
+            "selected": selected.handle if selected else None,
+            "eligible": len(ranked),
+            "candidates": len(candidates),
+        },
     )
     return DiscoveryResult(run.id, selected, ordered, req, weights)

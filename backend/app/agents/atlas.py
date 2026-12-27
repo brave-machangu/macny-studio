@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, create_model
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from app.campaigns.service import CampaignError, facts_of, transition
+from app.campaigns.service import CampaignError, facts_of, transition_if
 from app.core import eventlog, policy
 from app.core.claims import check_creative_text
 from app.core.discovery import DiscoveryRequest, DiscoveryResult, Weights, discover
@@ -161,8 +161,12 @@ class Atlas:
         policy.require(self.agent, "agents:discover")
         if campaign.status not in ("submitted", "planned", "planning_failed"):
             raise CampaignError("illegal_transition", f"Cannot plan a {campaign.status} campaign")
-        transition(self.session, campaign, "planning", self.agent.handle)
+        if not transition_if(
+            self.session, campaign.id, campaign.status, "planning", self.agent.handle
+        ):
+            raise CampaignError("illegal_transition", "Campaign changed state; not planning")
         self.session.commit()
+        self.session.refresh(campaign)
 
         facts = facts_of(campaign)
         if facts.sha256() != campaign.facts_sha256:
@@ -191,8 +195,11 @@ class Atlas:
             campaign_id=campaign.id,
             fallback_used=fallback,
         )
-        if result.outcome == "cancelled":
-            transition(self.session, campaign, "planning_failed", self.agent.handle)
+        if result.outcome == "cancelled" or (cancel is not None and cancel.is_set()):
+            # Compare-and-set: an operator's 'cancelled' is never overwritten.
+            transition_if(
+                self.session, campaign.id, "planning", "planning_failed", self.agent.handle
+            )
             self.session.commit()
             raise CampaignError("cancelled", "Planning cancelled by operator")
         fallback_reason = f"{result.outcome}: {result.errors[-1]}" if fallback else None
@@ -208,8 +215,16 @@ class Atlas:
             min_reputation=self.min_reputation,
             # Controlled incorrect-work scenario: only synthetic test agents may produce.
             test_agents_only=scenario == "bad_work",
+            # Supervised re-evaluation: only agents a human placed on probation.
+            probation_only=scenario == "probation",
         )
         watch.lap("scenes_and_audit")
+        if not transition_if(
+            self.session, campaign.id, "planning", "discovering", self.agent.handle
+        ):
+            self.session.commit()  # keep the LLM call record as evidence
+            raise CampaignError("cancelled", "Campaign left 'planning' (cancelled)")
+        self.session.commit()
         producer_run = self._discover(campaign, producer_req)
         watch.lap("discovery_producer")
         producer = producer_run.selected
@@ -229,8 +244,10 @@ class Atlas:
         explanation = self._explain(strategy, fallback, producer_run, verifier_run)
         if scenario:
             explanation = (
-                f"CONTROLLED SCENARIO '{scenario}': only synthetic test agents were eligible "
-                "as producer. " + explanation
+                f"CONTROLLED SCENARIO '{scenario}': only "
+                + ("synthetic test agents" if scenario == "bad_work" else "agents on probation")
+                + " were eligible as producer. "
+                + explanation
             )
         plan_doc = {
             "campaign_id": campaign.id,
@@ -291,8 +308,12 @@ class Atlas:
         self.session.add(plan)
         self.session.flush()
         complete = producer is not None and verifier is not None
-        transition(
-            self.session, campaign, "planned" if complete else "planning_failed", self.agent.handle
+        moved = transition_if(
+            self.session,
+            campaign.id,
+            "discovering",
+            "planned" if complete else "planning_failed",
+            self.agent.handle,
         )
         eventlog.append(
             self.session,
@@ -307,8 +328,12 @@ class Atlas:
             ]
             + ([f"discovery:{verifier_run.run_id}"] if verifier_run else []),
             campaign_id=campaign.id,
+            data={"duration_ms": watch.as_dict().get("total"), "timings_ms": watch.as_dict()},
         )
         self.session.commit()
+        self.session.refresh(campaign)
+        if not moved:  # cancelled during discovery: plan kept as evidence, never used
+            raise CampaignError("cancelled", "Campaign was cancelled during discovery")
         return plan
 
     def reassign(
@@ -326,6 +351,7 @@ class Atlas:
         failed this campaign. Keeps the approved strategy and scenes; returns None if nobody is
         eligible (the caller then requires a human).
         """
+        watch = Stopwatch()
         req = DiscoveryRequest(
             role="producer",
             creative_style=campaign.creative_style,
@@ -403,6 +429,7 @@ class Atlas:
             explanation=explanation,
             evidence_refs=[f"plan:{plan.id}", f"discovery:{run.run_id}", evidence_ref],
             campaign_id=campaign.id,
+            data={"duration_ms": watch.total_ms(), "to_producer": producer.handle},
         )
         return plan
 

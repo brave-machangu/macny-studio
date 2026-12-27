@@ -58,6 +58,10 @@ class Settings(BaseSettings):
     verify_coverage_interval_seconds: float = Field(1.0, ge=0.25, le=5.0)
     verify_timeout_seconds: float = 300.0
     verify_automatically: bool = True  # queue SENTINEL as soon as a submission arrives
+    sse_poll_seconds: float = Field(0.25, gt=0, le=5)
+    sse_heartbeat_seconds: float = Field(15.0, gt=0, le=120)
+    sse_retry_ms: int = 3000
+    allow_remote_clients: bool = False  # the API is unauthenticated: loopback only by default
 
     # Reputation (deltas live in core/reputation.py::RULES)
     reputation_suspend_below: float = 20.0

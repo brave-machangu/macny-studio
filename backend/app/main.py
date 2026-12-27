@@ -7,7 +7,16 @@ from datetime import date
 
 from fastapi import FastAPI
 
-from app.api import agents, campaigns, discovery, events, health, production, verification
+from app.api import (
+    agents,
+    campaigns,
+    discovery,
+    events,
+    health,
+    orchestration,
+    production,
+    verification,
+)
 from app.config import Settings
 from app.core.identity import KeyStore
 from app.db import create_schema, make_engine, make_session_factory
@@ -15,6 +24,7 @@ from app.errors import install_error_handlers
 from app.llm.client import LLMConfig, OllamaClient
 from app.models import RenderJob
 from app.production.manager import RenderManager
+from app.production.orchestrator import recover_executions
 from app.production.recovery import recover_interrupted
 from app.production.verification import recover_verifications
 from app.registry.service import init_registry
@@ -60,6 +70,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.recovery = recover_interrupted(factory, settings.data_dir)
         app.state.render_manager = RenderManager(app.state, settings.render_max_concurrency)
         app.state.verification_recovery = recover_verifications(app.state)
+        app.state.execution_recovery = recover_executions(app.state)
         for job_id in app.state.verification_recovery["reassignment_renders"]:
             with factory() as s:
                 cid = s.get(RenderJob, job_id).campaign_id
@@ -77,6 +88,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(discovery.router)
     app.include_router(production.router)
     app.include_router(verification.router)
+    app.include_router(orchestration.router)
+
+    @app.middleware("http")
+    async def loopback_only(request, call_next):
+        """No authentication exists, so refuse non-loopback clients (approval, cancel...)."""
+        host = request.client.host if request.client else ""
+        if not settings.allow_remote_clients and host not in (
+            "127.0.0.1",
+            "::1",
+            "localhost",
+            "testclient",
+        ):
+            from fastapi.responses import JSONResponse
+
+            return JSONResponse(
+                {"detail": {"code": "loopback_only", "message": "API is restricted to localhost"}},
+                status_code=403,
+            )
+        return await call_next(request)
+
     return app
 
 

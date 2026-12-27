@@ -387,6 +387,7 @@ class Sentinel:
         )
         s.add(row)
         s.flush()
+        self._fact_events(s, self.agent.handle, campaign.id, row.id, facts_eval)
         planner = s.get(Agent, plan.planner_id)
         env = build_envelope(
             self.state.keystore,
@@ -412,9 +413,39 @@ class Sentinel:
                 f"message:{res.message_row_id}",
             ],
             campaign_id=campaign.id,
+            data={
+                "duration_ms": timings.get("total"),
+                "verdict": decision.verdict,
+                "category": decision.category,
+                "frames_inspected": len(samples),
+                "ocr_min_confidence": record["ocr_min_confidence"],
+            },
         )
         s.commit()
         return row
+
+    @staticmethod
+    def _fact_events(s, actor: str, campaign_id: str, vid: str, facts_eval: dict | None) -> None:
+        """One event per required fact, from the real OCR evaluation (real progress n of m)."""
+        required = (facts_eval or {}).get("required", {})
+        for i, (key, f) in enumerate(sorted(required.items()), start=1):
+            eventlog.append(
+                s,
+                actor=actor,
+                action="verification.fact_checked",
+                outcome=f["status"],
+                explanation=f"{key} '{f['expected']}': {f['status']}"
+                + (f" (OCR confidence {f['confidence']})" if f["confidence"] is not None else ""),
+                evidence_refs=[f"verification:{vid}"],
+                campaign_id=campaign_id,
+                data={
+                    "fact": key,
+                    "expected": f["expected"],
+                    "status": f["status"],
+                    "confidence": f["confidence"],
+                    "progress": {"done": i, "total": len(required), "unit": "required facts"},
+                },
+            )
 
     @staticmethod
     def _explain(decision, samples, facts_eval) -> str:

@@ -35,6 +35,8 @@ def compute_hash(event: Event) -> str:
         "timestamp": event.timestamp,
         "prev_hash": event.prev_hash,
     }
+    if event.data is not None:  # absent for pre-Phase-5 rows: their hashes are unchanged
+        body["data"] = event.data
     return sha256_hex(canonical_json(body))
 
 
@@ -47,6 +49,7 @@ def append(
     explanation: str,
     evidence_refs: list[str] | None = None,
     campaign_id: str | None = None,
+    data: dict | None = None,
 ) -> Event:
     """Append an event and flush it. The caller owns the transaction (commit/rollback)."""
     with _append_lock:
@@ -63,6 +66,7 @@ def append(
             evidence_refs=list(evidence_refs or []),
             timestamp=utc_now_iso(),
             prev_hash=last.hash if last else GENESIS_HASH,
+            data=data,
         )
         event.hash = compute_hash(event)
         session.add(event)

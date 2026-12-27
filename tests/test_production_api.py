@@ -190,7 +190,8 @@ def test_cancel_stops_render_and_releases_nothing(api: TestClient, settings):
     assert api.get(f"/api/campaigns/{c['id']}/artifacts").json() == []
     assert not list((settings.data_dir / "render_tmp").glob("*"))
     assert not list((settings.data_dir / "artifacts").glob(f"{c['id']}/*"))
-    assert api.post(f"/api/campaigns/{c['id']}/cancel").status_code == 409
+    again = api.post(f"/api/campaigns/{c['id']}/cancel")  # Phase 5: idempotent
+    assert again.status_code == 200 and again.json()["already_cancelled"] is True
     actions = [
         e["action"]
         for e in api.get("/api/events", params={"campaign_id": c["id"], "limit": 100}).json()[

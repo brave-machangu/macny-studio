@@ -124,6 +124,78 @@ Validation (Pydantic): `0 < discount_pct < 100`; `sale_price == round(regular_pr
 | GET | `/health` | `{db, ollama, ffmpeg}` status |
 | GET | `/events?after_seq=` | Global SSE feed (activity panel) |
 
+## Orchestration, live events and human control (implemented in Phase 5)
+All endpoints refuse non-loopback clients (403 `loopback_only`, `allow_remote_clients=false`):
+there is no authentication, so approval/cancel must never be reachable from another machine.
+
+| Method | Path | Result |
+|---|---|---|
+| POST | `/api/campaigns/{id}/run` `{scenario?: "bad_work"\|"probation"}` | **202** `{execution_id, status:"running", acknowledge_ms, events, status_url}`; **409** `execution_in_progress` (with the running `execution_id`) or `illegal_transition` |
+| GET | `/api/campaigns/{id}/status` | dashboard snapshot (below) |
+| GET | `/api/campaigns/{id}/timeline?after=&limit=` | stored events in stream shape, `next_after` |
+| GET | `/api/campaigns/{id}/events/stream?after=&follow=&close_on_idle=` | `text/event-stream`; honours `Last-Event-ID` |
+| GET | `/api/executions/{id}` | one execution with metrics |
+| POST | `/api/campaigns/{id}/approve` `{artifact_id?, artifact_sha256?, acknowledge_uncertainty, note}` | 201; defaults to the latest verified artifact; 409 `artifact_mismatch`/`verification_failed`/`uncertainty_not_acknowledged`/`integrity_failure` |
+| POST | `/api/campaigns/{id}/reject` `{reason (≥3 chars), artifact_id?}` | 201 → `human_rejected` (allowed from verified, needs_review, needs_human) |
+| POST | `/api/campaigns/{id}/cancel` `{reason?}` | 200 `{previous_status, already_cancelled, render_job_cancelled, stopped_ms}`; repeat → 200 `already_cancelled:true`; 409 only once `released` (approved but undelivered work can still be withdrawn) |
+| GET | `/api/artifacts/{id}/release` | first successful download moves `approved → released` (`campaign.released` event) |
+| POST | `/api/agents/{ref}/probation` `{reason}` | human-only supervised probation; 409 if the agent is already eligible |
+
+### Execution states
+`campaign_executions.status`: `running → awaiting_human → completed` (human decided), or
+`failed` / `cancelled` / `interrupted` (restart). A partial unique index allows one `running`
+row per campaign. The campaign state machine is in `PHASE_5_WALKTHROUGH.md §2`.
+
+### Stream frame (one per stored event; `id` = ledger `seq`)
+```
+id: 57
+event: verification.fact_checked
+data: {"id":57,"event_id":"…uuid…","campaign_id":"c52178fc-…","timestamp":"2026-12-27T18:00:14.9Z",
+       "type":"verification.fact_checked","action":"verification.fact_checked","outcome":"confirmed",
+       "agent":{"handle":"SENTINEL","agent_id":"…","kind":"agent","is_test_agent":false},
+       "state":"verifying","stage":"verifying",
+       "explanation":"discount '30%': confirmed (OCR confidence 96.9)",
+       "evidence_refs":["verification:…"],"duration_ms":null,
+       "progress":{"done":4,"total":8,"unit":"required facts"},"data":{…},"hash":"…"}
+```
+Also sent: `retry: 3000` first, `: heartbeat <unix>` comments every `sse_heartbeat_seconds`
+(15 s) of silence, and `event: stream.end` (`{last_event_id, state, reason}`) when
+`follow=false` or `close_on_idle=true` and no automated work is pending. `duration_ms` and
+`progress` are present only where code measured them (never estimated percentages).
+
+Public event types (derived from the stored `action`, nothing synthesised):
+`campaign.created, campaign.started, atlas.planning_started, campaign.state_changed,
+llm.call, discovery.started, discovery.candidate_evaluated, discovery.partner_selected,
+discovery.no_candidate, atlas.strategy_created, render.stage_entered, render.queued,
+render.started, atlas.task_offered, producer.task_accepted, producer.decisions,
+render.completed, artifact.submitted, verification.queued, verification.started,
+verification.fact_checked, verification.verdict_signed, verification.completed,
+reputation.updated, campaign.reassigning, campaign.reassigned, approval.requested,
+execution.awaiting_human, campaign.approved, campaign.rejected, campaign.cancelled,
+campaign.failed, campaign.interrupted, campaign.released, security.message_rejected`.
+
+### Status example (`GET /status`, awaiting approval; live run `f12dd027`, trimmed)
+```json
+{"campaign_id":"f12dd027-…","status":"verified","stage":"awaiting_human_approval","resting":true,
+ "execution":{"id":"bc45e0cc-…","status":"awaiting_human","metrics":{"acknowledge_ms":4.4,
+   "planning_total_ms":18120.9,"planning_llm_ms":17995.5,"discovery_ms":43.0,
+   "strategy_source":"llm","render_ms":[15904.5],"verification_ms":[29273.5],
+   "automated_total_ms":63404.1}},
+ "partners":{"producer":{"handle":"NOVA","reputation":65.0,"status":"active","score":0.725},
+             "verifier":{"handle":"SENTINEL","reputation":54.0,"status":"active","score":0.645}},
+ "verification":{"verdict":"pass","category":"verified","ocr_min_confidence":91.8},
+ "approval":{"required":true,"decision":null},
+ "release":{"eligible":false,"released":false,"url":null},
+ "next_actions":["approve","reject","cancel"],"last_event_id":323}
+```
+After approval, `metrics` gains `human_decision` and `human_wait_ms`; the execution becomes
+`completed`, and after the first download the campaign is `released`.
+Frontend data sources: agent profiles `/api/agents`, reputation history
+`/api/agents/{ref}/reputation`, discovery ranking and rejection reasons =
+`discovery.candidate_evaluated` events (`data.rank/score/factors/rejection_reasons`),
+verification evidence `/api/verifications/{id}`, previews `/api/artifacts/{id}/preview`,
+Trust Replay = `/timeline` (identical shape to the stream).
+
 ## Event types (SSE / replay)
 `campaign.created, campaign.state, agent.thinking (llm call started/finished), discovery.ranked,
 message.accepted, message.rejected, security.incident, artifact.created, verification.completed,
