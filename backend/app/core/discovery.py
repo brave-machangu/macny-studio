@@ -6,7 +6,8 @@ results and score breakdown in ``discovery_runs`` and summarised in the event le
 Scoring (weights configurable, must sum to 1):
   fit         1.0 if the agent declares ``specialty.<style>``, 0.6 if only ``style.<style>``
   reputation  reputation / 100
-  success     Beta(1,1)-smoothed verified pass rate: (passes + 1) / (verified + 2).
+  success     Beta(a,a)-smoothed verified pass rate: (passes + a) / (verified + 2a), a = 2
+              by default (configurable; Phase 2 used a = 1).
               No history -> 0.5 (neutral; neither rewarded nor punished). Only real
               ``verifications`` rows count; nothing is assumed.
   workload    1 / (1 + active assignments)
@@ -23,7 +24,13 @@ from app.core import eventlog
 from app.models import Agent, Campaign, CampaignPlan, DiscoveryRun, Verification
 
 Role = Literal["producer", "verifier"]
-ACTIVE_CAMPAIGN_STATES = ("planned", "rendering", "awaiting_verification", "verifying", "revising")
+ACTIVE_CAMPAIGN_STATES = (
+    "planned",
+    "rendering",
+    "awaiting_verification",
+    "verifying",
+    "verification_failed",
+)
 SPECIALTY_FIT = 1.0
 SUPPORTED_FIT = 0.6
 
@@ -59,6 +66,8 @@ class DiscoveryRequest:
     video_format: str | None = None
     min_reputation: float = 40.0
     include_test_agents: bool = False
+    test_agents_only: bool = False  # controlled scenarios (synthetic adversarial agents)
+    success_prior: float = 2.0  # Beta(a, a): (passes + a) / (verified + 2a)
     exclude_agent_ids: tuple[str, ...] = ()
     conflict_owner_ids: tuple[str, ...] = ()  # e.g. the selected producer's owner
 
@@ -129,8 +138,10 @@ def active_assignments(session: Session, agent_id: str) -> int:
 
 def _eligibility(agent: Agent, req: DiscoveryRequest) -> list[str]:
     reasons = []
-    if agent.is_test_agent and not req.include_test_agents:
+    if agent.is_test_agent and not (req.include_test_agents or req.test_agents_only):
         reasons.append("synthetic_test_agent_excluded")
+    if req.test_agents_only and not agent.is_test_agent:
+        reasons.append("scenario_requires_test_agent")
     missing_caps = [c for c in req.required_capabilities() if c not in agent.capabilities]
     if missing_caps:
         reasons.append("missing_capabilities:" + ",".join(missing_caps))
@@ -164,7 +175,7 @@ def _factors(session: Session, agent: Agent, req: DiscoveryRequest) -> tuple[dic
     factors = {
         "fit": fit,
         "reputation": round(agent.reputation / 100.0, 6),
-        "success": round((passes + 1) / (verified + 2), 6),
+        "success": round((passes + req.success_prior) / (verified + 2 * req.success_prior), 6),
         "workload": round(1.0 / (1 + active), 6),
     }
     evidence = {
@@ -172,6 +183,7 @@ def _factors(session: Session, agent: Agent, req: DiscoveryRequest) -> tuple[dic
         "verified_passes": passes,
         "active_assignments": active,
         "history_note": "no verified history: neutral prior 0.5" if verified == 0 else "",
+        "success_prior": f"Beta({req.success_prior:g},{req.success_prior:g})",
         "specialist": fit == SPECIALTY_FIT,
     }
     return factors, evidence

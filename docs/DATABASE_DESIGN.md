@@ -34,7 +34,9 @@ IDs are UUID4 strings; timestamps UTC ISO-8601. JSON columns use SQLite `JSON`.
 
 ## Invariants (enforced in code + tests)
 - `reputation_events.evidence_id` must exist in the table named by `evidence_type`.
-- `agents.reputation == clamp(50 + Σ delta)`.
+- `agents.reputation` == stepwise replay `clamp(prev + rule_delta)` of `reputation_events` in `event_seq` order (`reputation.recompute`).
+- `reputation_events.idempotency_key` (`rule:agent:task`) UNIQUE: one effect per rule per task.
+- `verifications(artifact_id, artifact_sha256, policy_hash)` UNIQUE: one verdict per exact bytes + policy; `consequences_applied` makes verdict consumption exactly-once.
 - `campaign_facts.locked` rows are never updated.
 - `events` rows are never updated or deleted; chain verifies end-to-end.
 - `messages.nonce` and `messages.envelope_id` unique among accepted rows (replay protection).
@@ -43,3 +45,15 @@ IDs are UUID4 strings; timestamps UTC ISO-8601. JSON columns use SQLite `JSON`.
 ## Indexes
 `events(campaign_id, seq)`, `reputation_events(agent_id, event_seq)`, `messages(campaign_id)`,
 `agents(handle)`, `reviews(subject_id)`.
+
+## Phase 4 additions (implemented)
+| Table | Key columns |
+|---|---|
+| `verifications` (extended) | artifact_id, artifact_sha256, manifest_sha256, policy_hash, category, explanation, record JSON, record_sha256, ocr_min_confidence, submission_message_id, verdict_message_id, consequences_applied, duration_ms |
+| `verification_jobs` | campaign_id, artifact_id, submission_message_id, verifier_id, status (queued/running/completed/failed/cancelled), error, verification_id |
+| `reputation_events` | agent_id, rule_id, category, previous_score, delta (after clamp), rule_delta, new_score, evidence_type, evidence_id, task_ref, campaign_id, explanation, idempotency_key UNIQUE, event_seq |
+| `approvals` | campaign_id, artifact_id, artifact_sha256, verification_id, decision, acknowledged_uncertainty, note, actor |
+
+Existing databases are upgraded at startup by `db.sync_schema`: missing *nullable* columns are
+added with `ALTER TABLE`, missing indexes created; a missing NOT NULL column stops startup with
+an error instead of guessing a default.

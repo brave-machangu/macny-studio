@@ -18,6 +18,17 @@ UNVERIFIED_NOTICE = (
     "UNVERIFIED: this artifact has not been approved by the independent verifier. "
     "It must not be published or released."
 )
+NOTICES = {
+    "verified": "PREVIEW: passed independent verification, awaiting human approval. Not released.",
+    "needs_review": "PREVIEW: verification was inconclusive; human review required. Not released.",
+    "failed": "FAILED independent verification: must not be published or released.",
+    "approved": "PREVIEW copy. Approved by a human; the released file is served by /release.",
+    "rejected_by_human": "REJECTED by a human reviewer: must not be published or released.",
+}
+
+
+def notice_for(status: str) -> str:
+    return NOTICES.get(status, UNVERIFIED_NOTICE)
 
 
 class RenderJobOut(BaseModel):
@@ -64,7 +75,7 @@ class CancelIn(BaseModel):
 
 def _artifact_out(a: Artifact, with_manifest: bool) -> ArtifactOut:
     out = ArtifactOut.model_validate(a)
-    out.notice = UNVERIFIED_NOTICE if a.verification_status != "verified" else ""
+    out.notice = notice_for(a.verification_status)
     out.manifest = a.manifest if with_manifest else None
     return out
 
@@ -172,7 +183,7 @@ async def preview(
         media_type="video/mp4",
         headers={
             "X-Verification-Status": a.verification_status,
-            "X-MACNY-Notice": UNVERIFIED_NOTICE if a.verification_status != "verified" else "",
+            "X-MACNY-Notice": notice_for(a.verification_status),
             "Cache-Control": "no-store",
         },
     )

@@ -81,7 +81,7 @@ maintainability, simplicity, cost, security, scalability, observability.
 - **Revisit when:** a second agent genuinely needs generative reasoning *and* independence of
   judgement matters for that decision.
 
-## ADR-005 Deterministic verification instead of LLM verification — *Partially implemented*
+## ADR-005 Deterministic verification instead of LLM verification — *Implemented*
 - **Context:** SENTINEL must decide pass/fail on facts (price, discount, dates). That decision
   drives reputation.
 - **Requirements:** reproducible, explainable, not fooled by persuasive text, evidence stored.
@@ -98,7 +98,11 @@ maintainability, simplicity, cost, security, scalability, observability.
   automatic fail at low confidence; producers designed for legibility (ADR-013 evidence).
 - **Evidence:** technical gate implemented (`_validate_output` in `production/pipeline.py`); OCR
   recovered 24/24 required phrases on the demo renders, and wrong prices are not "found"
-  (`test_ocr_smoke.py`). Verdict logic is Phase 4.
+  (`test_ocr_smoke.py`). Phase 4: verdict rules are pure functions
+  (`verification/factcheck.py::decide`, unit-tested) applied to real OCR; real renders give PASS
+  for the correct video and FAIL for 70%, $45, missing price, a conflicting 70% badge, a
+  truncated and a corrupt file (`tests/test_verification_e2e.py`). A real false positive ("0%"
+  read from a large "30%") was found and fixed with partial-read detection.
 - **Revisit when:** judges value creative assessment. An LLM could add *advisory* notes but
   never the pass/fail decision.
 
@@ -223,11 +227,14 @@ maintainability, simplicity, cost, security, scalability, observability.
 - **Revisit when:** sustained queue wait exceeds render time. Raise the semaphore to 2 after
   measuring, then consider a worker process.
 
-## ADR-013 OCR verification instead of manifest-only validation — *Partially implemented*
+## ADR-013 OCR verification instead of manifest-only validation — *Implemented*
 - **Context:** The producer's manifest says what it *intended* to render; a bad producer can lie.
-- **Selected:** SENTINEL reads the real pixels. It extracts one frame per scene from the stable
-  window recorded in the manifest and runs Tesseract with 4 whole-frame variants plus region
-  crops. The manifest only says *where to look*; a wrong box can cause a miss, never a pass.
+- **Selected:** SENTINEL reads the real pixels. Phase 3 sampled the manifest's stable windows;
+  Phase 4 computes positions **independently** from the approved plan and the probed duration
+  (2 per scene + coverage every 1 s: 20 frames for 15 s), runs Tesseract with 4 whole-frame
+  variants plus region crops on stable frames and 2 variants on coverage frames, and also fully
+  decodes the file. The manifest only says *where to look*; a wrong box can cause a miss
+  (→ review), never a pass.
 - **Alternatives:** trust the manifest; hash-only checks; vision LLM.
 - **Benefits:** detects a wrong discount even if the manifest claims the right one.
 - **Trade-offs:** 13–17 s of OCR per 15 s video on this CPU (median 13.2 s, n = 6); OCR errors; design constraints
@@ -252,7 +259,7 @@ maintainability, simplicity, cost, security, scalability, observability.
 - **Evidence:** none yet. `GET /api/events` with paging exists and is tested.
 - **Revisit when:** the UI needs to send interactive commands over the same channel.
 
-## ADR-015 Strict verification instead of maximum availability — *Partially implemented*
+## ADR-015 Strict verification instead of maximum availability — *Implemented*
 - **Context:** A faster "ship anyway" path would raise availability but risks publishing wrong
   prices.
 - **Selected:** nothing is released until SENTINEL issues a verdict. Rendering ends in
@@ -266,8 +273,10 @@ maintainability, simplicity, cost, security, scalability, observability.
 - **Mitigations:** the human review queue (Phase 4/5); discovery can select another eligible
   verifier; explicit states make the backlog visible.
 - **Evidence:** `test_render_produces_persisted_pending_artifact`,
-  `test_preview_is_marked_unverified_and_integrity_checked`; there is no code path that sets
-  `verified` in Phase 3.
+  `test_preview_is_marked_unverified_and_integrity_checked`; Phase 4: release only after PASS
+  (or acknowledged NEEDS_REVIEW) + human approval + unchanged hash
+  (`test_correct_campaign_is_verified_approved_and_released`, `test_tampered_and_changed_artifacts`);
+  a FAIL can never be approved.
 - **Revisit when:** never for releasing unverified work. Review thresholds can be tuned.
 
 ---

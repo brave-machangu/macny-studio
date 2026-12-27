@@ -35,7 +35,9 @@ class OCRResult:
 
 async def _tesseract(image: Path, psm: int, binary: str) -> list[Word]:
     out, _ = await run(
-        [binary, str(image), "stdout", "--psm", str(psm), "-l", "eng", "tsv"], timeout=60
+        [binary, str(image), "stdout", "--psm", str(psm), "-l", "eng", "tsv"],
+        timeout=60,
+        env={"OMP_THREAD_LIMIT": "1"},  # several single-threaded OCR calls run in parallel
     )
     words = []
     for row in csv.DictReader(io.StringIO(out.decode()), delimiter="\t", quoting=csv.QUOTE_NONE):
@@ -54,6 +56,8 @@ async def _tesseract(image: Path, psm: int, binary: str) -> list[Word]:
             )
     return words
 
+
+LIGHT_VARIANTS = ("gray1", "inv2")  # cheaper pass for extra coverage frames
 
 # Whole-frame variants. Measured on real renders: x2 helps small text, but glyphs above ~200 px
 # are lost at x2 ("30%" read as "0%"), so 1x and half-scale passes are kept too.
@@ -91,11 +95,13 @@ async def ocr_frame(
     regions: list[Region] | None = None,
     ffmpeg: str = "ffmpeg",
     frame_size: tuple[int, int] | None = None,
+    variants: tuple[str, ...] | None = None,
 ) -> list[OCRResult]:
     """OCR a frame with several whole-frame variants, then each region crop (if given)."""
     work.mkdir(parents=True, exist_ok=True)
     results = []
-    for name, vf in FRAME_VARIANTS.items():
+    chosen = {k: v for k, v in FRAME_VARIANTS.items() if variants is None or k in variants}
+    for name, vf in chosen.items():
         img = await _ffmpeg_image(ffmpeg, frame, vf, work / f"{frame.stem}_{name}.png")
         results.append(OCRResult(await _tesseract(img, 11, binary), f"{name}/psm11"))
     for i, r in enumerate(regions or []):

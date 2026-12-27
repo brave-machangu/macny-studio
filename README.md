@@ -5,16 +5,15 @@ AI agents discover each other by capability, establish trust with signed identit
 and deliver a **verified** promotional MP4. Built for Dumroo AI Hackathon 2026, Problem 2:
 Social Network for AI Agents.
 
-> **Status: Phase 3 done.** Building on Phases 1–2 (signed identities, permissions, the
-> authenticated bus, the hash-linked ledger, locked campaign facts, constrained local-LLM
-> planning and dynamic discovery), the system now produces **real MP4s**. The producer that
-> discovery selects (NOVA lifestyle, LUMEN product showcase, or ORBIT kinetic typography)
-> accepts a signed offer, records its creative decisions, renders with FFmpeg and submits a
-> hashed artifact plus manifest to the verifier over the signed bus. Artifacts stay
-> **pending verification**: SENTINEL's verdict and reputation are Phase 4, and there is no UI
-> yet. See [`docs/PHASE_3_WALKTHROUGH.md`](docs/PHASE_3_WALKTHROUGH.md),
-> [`docs/ARCHITECTURE_DECISIONS.md`](docs/ARCHITECTURE_DECISIONS.md) and
-> [`docs/PERFORMANCE_REPORT.md`](docs/PERFORMANCE_REPORT.md).
+> **Status: Phase 4 done: the first complete collaboration loop.** ATLAS plans with the local
+> LLM, discovery picks a producer (NOVA, LUMEN or ORBIT), and the producer renders a real MP4 and
+> signs its submission. **SENTINEL** then independently inspects the actual file: hashes,
+> identity, a full decode, and OCR of frames sampled from the approved plan. It signs a
+> PASS / FAIL / NEEDS_REVIEW verdict with stored evidence. Reputation changes only from those
+> verdicts, through an idempotent ledger that can be recomputed. One automatic reassignment
+> follows confirmed bad work. A human approves, and only the exact verified bytes are released.
+> There is no UI yet (Phase 7). See [`docs/PHASE_4_WALKTHROUGH.md`](docs/PHASE_4_WALKTHROUGH.md)
+> and [`docs/TRUST_AND_REPUTATION.md`](docs/TRUST_AND_REPUTATION.md).
 
 ## The agents
 | Agent | Role | Owner |
@@ -38,8 +37,11 @@ All owners and businesses are fictional.
 - The model picks only from allowlisted options built for each campaign (hooks, beats, tones).
   Two short free-text fields are checked by a claims guard. A known limitation is that this
   guard is a deny-list.
-- SENTINEL's verdict (Phase 4) is deterministic code plus `ffprobe` plus Tesseract OCR of rendered
-  frames, never LLM judgment. Low-confidence OCR goes to human review.
+- SENTINEL's verdict is deterministic code plus `ffprobe`, a full FFmpeg decode and Tesseract OCR
+  of independently sampled frames, never LLM judgment. It never trusts the producer's own
+  claims. Uncertain OCR goes to human review and never costs a producer reputation.
+- Producers cannot verify their own work. SENTINEL must have a different owner, and a signed
+  attempt to issue your own verdict is itself penalised.
 - Reputation is an append-only ledger. Every change links to its evidence.
 - **Trust Replay** lets you scrub through a campaign step by step. The event log is hash-linked,
   so editing or deleting a stored event is detected. This is tamper-*evident*, not tamper-proof:
@@ -72,7 +74,10 @@ curl -s -X POST localhost:8000/api/campaigns/$CID/plan | python -m json.tool
 curl -s -X POST localhost:8000/api/discovery/preview -H 'content-type: application/json' -d '{"creative_style":"product_showcase","video_format":"9:16"}'
 JOB=$(curl -s -X POST localhost:8000/api/campaigns/$CID/render | python -c "import json,sys; print(json.load(sys.stdin)['id'])")
 curl -s localhost:8000/api/render-jobs/$JOB          # poll until completed; then:
-curl -s localhost:8000/api/campaigns/$CID/artifacts  # pending_verification
+curl -s localhost:8000/api/campaigns/$CID/artifacts  # SENTINEL verifies automatically
+curl -s localhost:8000/api/campaigns/$CID            # → verified | needs_review | needs_human
+python -m scripts.phase4_demo   # full loop incl. approval/release + controlled bad work (QUICKCUT)
+python -m scripts.benchmark_verification   # isolated verification/reputation benchmark
 python -m scripts.render_demo   # three campaigns (lifestyle / product_showcase / bold_typography)
 python -m scripts.ocr_smoke     # Tesseract check of the demo artifacts
 python -m scripts.benchmark     # isolated benchmark (temp data dir)
@@ -80,7 +85,7 @@ python -m scripts.benchmark     # isolated benchmark (temp data dir)
 Rendered files live in `data/artifacts/<campaign>/<artifact>.mp4` (gitignored, never committed).
 Tests:
 ```bash
-pytest                       # offline suite, incl. real FFmpeg renders and Tesseract OCR (~2.5 min)
+pytest                       # offline suite, incl. real FFmpeg renders and Tesseract OCR (~9 min)
 pytest -m llm -s             # real local Ollama integration test (fails if Ollama is down)
 ruff check . && ruff format --check .
 ```
@@ -94,7 +99,8 @@ API docs: http://localhost:8000/docs. Configuration uses `MACNY_*` environment v
 [API](docs/API_SPECIFICATION.md) · [Roadmap](docs/IMPLEMENTATION_ROADMAP.md) ·
 [Judging matrix](docs/JUDGING_CRITERIA_MATRIX.md) · [AI log](docs/AI_LOG.md) ·
 [Architecture decisions](docs/ARCHITECTURE_DECISIONS.md) · [Performance](docs/PERFORMANCE_REPORT.md) ·
-[Phase 3 walkthrough](docs/PHASE_3_WALKTHROUGH.md)
+[Phase 3 walkthrough](docs/PHASE_3_WALKTHROUGH.md) ·
+[Phase 4 walkthrough](docs/PHASE_4_WALKTHROUGH.md) · [Phase 3B visual plan](docs/PHASE_3B_VISUAL_PLAN.md)
 
 ## Safety
 Synthetic businesses only (`.example` domains). No real transactions, no posting, no outbound

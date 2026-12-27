@@ -10,8 +10,9 @@ green tests and a local commit. Budget revised from 24 h to 17 h on 2026-12-27 (
 | 1 | Backend skeleton, DB, registry + keys, identity, policy, message bus, event ledger | 0 | 1.5 h | ✅ done |
 | 2 | Facts module, Ollama client, ATLAS planning, discovery, LUMEN/ORBIT, registry sync | 1 | 1.5 h | ✅ done |
 | 3 | FFmpeg engine + NOVA/LUMEN/ORBIT producers, signed artifacts, cancel, OCR smoke | 1, 2 (facts) | 2.0 h | ✅ done (artifacts pending SENTINEL) |
-| 4 | SENTINEL fact/media/OCR checks + reputation ledger | 1, 3 | 2.0 h | mandatory |
-| 5 | Orchestrator state machine, SSE, cancel, approval gate | 2, 3, 4 | 1.5 h | mandatory |
+| 3B | Commercial visual quality: product photography, logos, kinetic type (PHASE_3B_VISUAL_PLAN.md) | 3, 4; assets supplied by the team | — | planned, after mandatory work |
+| 4 | SENTINEL fact/media/OCR checks + reputation ledger, first full ATLAS → producer → SENTINEL workflow, approval + release gate | 1, 3 | 2.0 h | ✅ done (see PHASE_4_WALKTHROUGH.md) |
+| 5 | SSE live events, one-call campaign orchestration (`POST /campaigns/{id}/run`), remaining state-machine polish (approval gate, cancel and verify chaining already done in Phase 4) | 2, 3, 4 | 1.0 h | mandatory, next |
 | 6 | Adversarial behaviours + S1/S2/S3 + reports | 4, 5 | 1.5 h | mandatory |
 | 7 | Frontend: directory, profile, brief form, live campaign view, cancel/approve | 5 | 2.5 h | mandatory |
 | 8 | Trust Replay UI + chain verify + Attack lab page | 6, 7 | 1.5 h | mandatory |
@@ -59,6 +60,15 @@ Acceptance: correct video PASS; video with wrong discount FAIL with expected/fou
 Tests: each check positive/negative; apply() without evidence raises; recompute == cache; suspension at < 20.
 Required OCR tests: correct discount recognised; incorrect discount detected; incorrect price
 detected; low-confidence OCR → needs_review; missing required advertising information → fail.
+
+### 4 — done 2026-12-27
+Delivered: SENTINEL (`agents/sentinel.py`) with integrity, identity, technical (incl. full
+decode), sampled-frame OCR fact checks and contradiction detection; signed `verdict.issue`;
+coordinator `accept_verdict` (ATLAS) with one automatic reassignment; reputation ledger
+(`core/reputation.py`) with idempotency, lock-first concurrency, recompute, suspension;
+human approval and release endpoints; QUICKCUT synthetic faults. Acceptance met: correct video
+PASS (8/8 facts, conf ≥ 92), wrong discount (70%) FAIL with expected/found evidence, all
+required OCR tests in `tests/test_verification_e2e.py` with real FFmpeg + Tesseract.
 
 ### 5 — Orchestration
 Build: bus acceptance pipeline, campaign state machine, retry with re-discovery, SSE with resume,

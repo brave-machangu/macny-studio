@@ -70,7 +70,29 @@ and `box` [x, y, w, h]), `verification_samples[]`, `output` (ffprobe facts and f
 `render` (engine, preset, crf, threads, render_ms, filter_sha256, stages_ms), `file`
 (name, sha256, size), `verification_status`.
 
-## Campaigns
+## Verification, approval, release, reputation (implemented in Phase 4)
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/api/campaigns/{id}/plan?scenario=bad_work` | Controlled incorrect-work demo: only synthetic test agents (QUICKCUT) are eligible as producer; labelled in plan + ledger |
+| POST | `/api/artifacts/{id}/verify` | Queue SENTINEL manually (normally automatic after the signed `artifact.submit`); 202 `{verification_job_id}`; 409 `job_in_progress` / `illegal_transition` |
+| GET | `/api/verification-jobs/{id}` | `queued → running → completed/failed/cancelled`, `error`, `verification_id` |
+| GET | `/api/verifications/{id}` | Full signed record: checks, expected/extracted facts, contradictions, partial reads, OCR confidence, sampling timestamps, policy hash, timings |
+| GET | `/api/artifacts/{id}/verifications` | History for the artifact (records omitted) |
+| POST | `/api/campaigns/{id}/approval` | Human gate `{artifact_id, decision: approve|reject, note, acknowledge_uncertainty}` → 201. 409: `not_verified`, `verification_failed` (a FAIL can never be approved), `uncertainty_not_acknowledged` (NEEDS_REVIEW), `integrity_failure` (file re-hashed ≠ verified bytes), `illegal_transition` |
+| GET | `/api/artifacts/{id}/release` | The MP4, only if: approved by a human, verdict not FAIL, campaign `approved` (not cancelled), file SHA-256 = approved = verified. Else 403 `not_released` / 409 `integrity_failure`. Headers `X-Verification-Id`, `X-Approval-Id`, `X-Artifact-SHA256` |
+| GET | `/api/artifacts/{id}/preview` | Unchanged: always labelled (`X-MACNY-Notice`), never a release |
+| GET | `/api/agents/{ref}/reputation` | Score, status and the full evidence ledger |
+| GET | `/api/agents/{ref}/reputation/verify` | Recompute from the ledger → `{stored, recomputed, chain_ok, consistent}` |
+| GET | `/api/reputation/rules` | Rule table and the outcomes that never change reputation |
+| POST | `/api/agents/{ref}/suspend` · `/reinstate` | Human review `{reason}`; never edits the score |
+
+Campaign states added: `verifying, verified, verification_failed, needs_review, needs_human,
+human_rejected, approved`. Verification runs in the same bounded job slot as rendering
+(`render_max_concurrency`, default 1). Startup recovery: interrupted verification jobs → failed,
+campaign `verifying → awaiting_verification` (no verdict, no reputation effect); verdicts stored but
+not yet consumed are consumed exactly once.
+
+## Campaigns (original plan; implemented endpoints are listed above and in Phase 2/3 sections)
 | Method | Path | Purpose |
 |---|---|---|
 | POST | `/campaigns` | Body: `CampaignCreate` (see the Phase 2 rules above; the shape below is the original plan) |

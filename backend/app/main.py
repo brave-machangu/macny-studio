@@ -7,14 +7,16 @@ from datetime import date
 
 from fastapi import FastAPI
 
-from app.api import agents, campaigns, discovery, events, health, production
+from app.api import agents, campaigns, discovery, events, health, production, verification
 from app.config import Settings
 from app.core.identity import KeyStore
 from app.db import create_schema, make_engine, make_session_factory
 from app.errors import install_error_handlers
 from app.llm.client import LLMConfig, OllamaClient
+from app.models import RenderJob
 from app.production.manager import RenderManager
 from app.production.recovery import recover_interrupted
+from app.production.verification import recover_verifications
 from app.registry.service import init_registry
 
 log = logging.getLogger("macny")
@@ -57,6 +59,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         app.state.recovery = recover_interrupted(factory, settings.data_dir)
         app.state.render_manager = RenderManager(app.state, settings.render_max_concurrency)
+        app.state.verification_recovery = recover_verifications(app.state)
+        for job_id in app.state.verification_recovery["reassignment_renders"]:
+            with factory() as s:
+                cid = s.get(RenderJob, job_id).campaign_id
+            app.state.render_manager.start(job_id, cid)
         yield
         await app.state.render_manager.shutdown()
         engine.dispose()
@@ -69,6 +76,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(campaigns.router)
     app.include_router(discovery.router)
     app.include_router(production.router)
+    app.include_router(verification.router)
     return app
 
 

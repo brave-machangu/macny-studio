@@ -33,6 +33,7 @@ def preview(
             creative_style=body.creative_style,
             video_format=body.video_format,
             include_test_agents=body.include_test_agents,
+            success_prior=s.discovery_success_prior,
             min_reputation=(
                 s.discovery_min_reputation if body.min_reputation is None else body.min_reputation
             ),

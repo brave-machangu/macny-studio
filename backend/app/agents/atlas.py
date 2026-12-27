@@ -9,6 +9,8 @@ This module must not name any partner agent: partners are found only via ``disco
 """
 
 import asyncio
+import copy
+from dataclasses import replace
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, create_model
@@ -124,25 +126,37 @@ def build_scenes(strategy: dict, facts: CampaignFacts, duration: int) -> list[di
 
 
 class Atlas:
-    def __init__(self, session: Session, agent: Agent, llm: OllamaClient, weights: Weights,
-                 min_reputation: float) -> None:  # fmt: skip
+    def __init__(
+        self,
+        session: Session,
+        agent: Agent,
+        llm: OllamaClient | None,
+        weights: Weights,
+        min_reputation: float,
+        success_prior: float = 2.0,
+    ) -> None:
         self.session = session
         self.agent = agent
         self.llm = llm
         self.weights = weights
         self.min_reputation = min_reputation
+        self.success_prior = success_prior
 
-    def _discover(self, campaign: Campaign, req: DiscoveryRequest) -> DiscoveryResult:
+    def _discover(
+        self, campaign: Campaign, req: DiscoveryRequest, purpose: str = "plan"
+    ) -> DiscoveryResult:
         return discover(
             self.session,
-            req,
+            replace(req, success_prior=self.success_prior),
             weights=self.weights,
             requested_by=self.agent.handle,
-            purpose="plan",
+            purpose=purpose,
             campaign_id=campaign.id,
         )
 
-    async def plan(self, campaign: Campaign, cancel: asyncio.Event | None = None) -> CampaignPlan:
+    async def plan(
+        self, campaign: Campaign, cancel: asyncio.Event | None = None, scenario: str | None = None
+    ) -> CampaignPlan:
         policy.require(self.agent, "brief:read")
         policy.require(self.agent, "agents:discover")
         if campaign.status not in ("submitted", "planned", "planning_failed"):
@@ -170,9 +184,13 @@ class Atlas:
             fallback_strategy(campaign, facts) if fallback else result.value.model_dump(mode="json")
         )
         llm_row = record_llm_call(
-            self.session, result, agent=self.agent, purpose="campaign_strategy",
-            campaign_id=campaign.id, fallback_used=fallback,
-        )  # fmt: skip
+            self.session,
+            result,
+            agent=self.agent,
+            purpose="campaign_strategy",
+            campaign_id=campaign.id,
+            fallback_used=fallback,
+        )
         if result.outcome == "cancelled":
             transition(self.session, campaign, "planning_failed", self.agent.handle)
             self.session.commit()
@@ -188,6 +206,8 @@ class Atlas:
             creative_style=campaign.creative_style,
             video_format=campaign.video_format,
             min_reputation=self.min_reputation,
+            # Controlled incorrect-work scenario: only synthetic test agents may produce.
+            test_agents_only=scenario == "bad_work",
         )
         watch.lap("scenes_and_audit")
         producer_run = self._discover(campaign, producer_req)
@@ -207,6 +227,11 @@ class Atlas:
             watch.lap("discovery_verifier")
 
         explanation = self._explain(strategy, fallback, producer_run, verifier_run)
+        if scenario:
+            explanation = (
+                f"CONTROLLED SCENARIO '{scenario}': only synthetic test agents were eligible "
+                "as producer. " + explanation
+            )
         plan_doc = {
             "campaign_id": campaign.id,
             "facts_sha256": campaign.facts_sha256,
@@ -233,6 +258,7 @@ class Atlas:
                 "verifier_run_id": verifier_run.run_id if verifier_run else None,
             },
             "timings_ms": watch.as_dict(),  # monotonic clock; informational, not a guarantee
+            "scenario": scenario,
         }
 
         version = (
@@ -265,20 +291,119 @@ class Atlas:
         self.session.add(plan)
         self.session.flush()
         complete = producer is not None and verifier is not None
-        transition(self.session, campaign, "planned" if complete else "planning_failed",
-                   self.agent.handle)  # fmt: skip
+        transition(
+            self.session, campaign, "planned" if complete else "planning_failed", self.agent.handle
+        )
         eventlog.append(
             self.session,
             actor=self.agent.handle,
             action="plan.created",
             outcome="success" if complete else "incomplete",
             explanation=explanation,
-            evidence_refs=[f"plan:{plan.id}", f"llm_call:{llm_row.id}",
-                           f"discovery:{producer_run.run_id}"]
+            evidence_refs=[
+                f"plan:{plan.id}",
+                f"llm_call:{llm_row.id}",
+                f"discovery:{producer_run.run_id}",
+            ]
             + ([f"discovery:{verifier_run.run_id}"] if verifier_run else []),
             campaign_id=campaign.id,
-        )  # fmt: skip
+        )
         self.session.commit()
+        return plan
+
+    def reassign(
+        self,
+        campaign: Campaign,
+        current: CampaignPlan,
+        *,
+        exclude_producer_ids: list[str],
+        reason: str,
+        evidence_ref: str,
+    ) -> CampaignPlan | None:
+        """Coordinator's single automatic reassignment after confirmed incorrect work.
+
+        Re-runs discovery in normal mode (no test agents) excluding every producer that already
+        failed this campaign. Keeps the approved strategy and scenes; returns None if nobody is
+        eligible (the caller then requires a human).
+        """
+        req = DiscoveryRequest(
+            role="producer",
+            creative_style=campaign.creative_style,
+            video_format=campaign.video_format,
+            min_reputation=self.min_reputation,
+            exclude_agent_ids=tuple(exclude_producer_ids),
+        )
+        run = self._discover(campaign, req, purpose="reassignment")
+        if run.selected is None:
+            return None
+        producer = run.selected
+        verifier_id = current.verifier_id
+        verifier_run_id = current.verifier_discovery_id
+        verifier = self.session.get(Agent, verifier_id) if verifier_id else None
+        if (
+            verifier is None
+            or verifier.owner_id in (producer.owner_id,)
+            or (verifier.id == producer.agent_id)
+        ):
+            vrun = self._discover(
+                campaign,
+                DiscoveryRequest(
+                    role="verifier",
+                    min_reputation=self.min_reputation,
+                    exclude_agent_ids=(producer.agent_id,),
+                    conflict_owner_ids=(producer.owner_id, self.agent.owner_id),
+                ),
+                purpose="reassignment",
+            )
+            if vrun.selected is None:
+                return None
+            verifier_id, verifier_run_id = vrun.selected.agent_id, vrun.run_id
+        doc = copy.deepcopy(current.plan)
+        doc["selected_producer"] = _sel(producer)
+        doc["discovery"] = {**doc.get("discovery", {}), "producer_run_id": run.run_id}
+        doc["scenario"] = None
+        doc["reassignment"] = {
+            "from_plan_id": current.id,
+            "from_producer_id": current.producer_id,
+            "excluded_producer_ids": exclude_producer_ids,
+            "reason": reason,
+            "evidence": evidence_ref,
+        }
+        explanation = (
+            f"Reassigned after verified failure ({reason}). Producer: {producer.handle} ranked 1 "
+            f"of {len(run.eligible)} eligible (score {producer.score:.4f}); excluded "
+            f"{len(exclude_producer_ids)} producer(s) that failed this campaign."
+        )
+        self.session.execute(
+            update(CampaignPlan)
+            .where(CampaignPlan.campaign_id == campaign.id)
+            .values(is_current=False)
+        )
+        plan = CampaignPlan(
+            campaign_id=campaign.id,
+            plan_version=current.plan_version + 1,
+            planner_id=self.agent.id,
+            strategy_source=current.strategy_source,
+            fallback_reason=current.fallback_reason,
+            llm_call_id=current.llm_call_id,
+            producer_id=producer.agent_id,
+            verifier_id=verifier_id,
+            producer_discovery_id=run.run_id,
+            verifier_discovery_id=verifier_run_id,
+            plan=doc,
+            explanation=explanation,
+        )
+        self.session.add(plan)
+        self.session.flush()
+        eventlog.append(
+            self.session,
+            actor=self.agent.handle,
+            action="campaign.reassigned",
+            outcome="success",
+            explanation=explanation,
+            evidence_refs=[f"plan:{plan.id}", f"discovery:{run.run_id}", evidence_ref],
+            campaign_id=campaign.id,
+        )
         return plan
 
     @staticmethod

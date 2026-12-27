@@ -29,6 +29,7 @@ def settings(tmp_path: Path) -> Settings:
         render_width=360,
         render_height=640,
         render_preset="ultrafast",
+        verify_automatically=False,  # Phase 3 tests isolate rendering; Phase 4 tests chain it
         render_crf=28,
         render_threads=2,
     )

@@ -48,6 +48,26 @@ class Settings(BaseSettings):
     tesseract_binary: str = "tesseract"
     assets_dir: Path = REPO_ROOT / "assets"
 
+    # Verification (SENTINEL). Changing any value changes the policy hash, so cached
+    # verdicts are only reused for the exact same artifact *and* policy.
+    verify_pass_confidence: float = 70.0  # a required fact must be read at least this well
+    verify_contradiction_confidence: float = 85.0  # a wrong value counts as shown above this
+    verify_contradiction_min_frames: int = 2  # ...and only if seen in this many frames
+    verify_legible_confidence: float = 80.0  # a scene counts as legible above this
+    verify_samples_per_scene: int = Field(2, ge=1, le=4)
+    verify_coverage_interval_seconds: float = Field(1.0, ge=0.25, le=5.0)
+    verify_timeout_seconds: float = 300.0
+    verify_automatically: bool = True  # queue SENTINEL as soon as a submission arrives
+
+    # Reputation (deltas live in core/reputation.py::RULES)
+    reputation_suspend_below: float = 20.0
+    reputation_consecutive_fail_suspend: int = 3
+    max_auto_reassignments: int = Field(1, ge=0, le=1)
+    discovery_success_prior: float = 2.0  # Beta(a, a) prior: (passes + a) / (verified + 2a)
+
+    # Synthetic adversarial producer behaviour (test agent QUICKCUT only)
+    quickcut_fault: str = "wrong_discount"
+
     def frame_size(self, video_format: str) -> tuple[int, int]:
         """(width, height) for a campaign format; 16:9 swaps the vertical dimensions."""
         if video_format == "16:9":

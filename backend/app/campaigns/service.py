@@ -42,7 +42,22 @@ TRANSITIONS: dict[str, set[str]] = {
     "planning_failed": {"planning", "cancelled"},
     "rendering": {"awaiting_verification", "render_failed", "cancelled"},
     "render_failed": {"rendering", "planning", "cancelled"},
-    "awaiting_verification": {"cancelled"},
+    "awaiting_verification": {"verifying", "cancelled"},
+    # verifying -> awaiting_verification: interrupted by infrastructure (no verdict, no blame)
+    "verifying": {
+        "verified",
+        "verification_failed",
+        "needs_review",
+        "awaiting_verification",
+        "cancelled",
+    },
+    "verified": {"approved", "human_rejected", "cancelled"},
+    "needs_review": {"approved", "human_rejected", "awaiting_verification", "cancelled"},
+    # verification_failed -> rendering: the single automatic reassignment
+    "verification_failed": {"rendering", "needs_human", "cancelled"},
+    "needs_human": {"planning", "cancelled"},
+    "human_rejected": {"planning", "cancelled"},
+    "approved": set(),
     "cancelled": set(),
 }
 CANCELLABLE = {s for s, nxt in TRANSITIONS.items() if "cancelled" in nxt}

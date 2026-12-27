@@ -25,7 +25,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core import eventlog, identity, policy
+from app.core import eventlog, identity, policy, reputation
 from app.core.canonical import canonical_json, sha256_hex
 from app.core.identity import KeyStore
 from app.models import Agent, Message, utc_now_iso
@@ -182,6 +182,15 @@ class MessageBus:
             evidence_refs=[f"message:{row.row_id}"],
             campaign_id=env.campaign_id,
         )
+        if sender is not None and reason == "permission_denied:missing_scope":
+            # Proven violation: the signature is valid, so this agent really attempted an action
+            # outside its permissions (e.g. a producer issuing its own verdict).
+            reputation.apply(
+                self._session, agent_id=sender.id, rule_id="UNAUTHORIZED_ACTION",
+                evidence_id=row.row_id, task_ref=f"message:{row.row_id}",
+                campaign_id=env.campaign_id,
+                explanation=f"signed '{env.type}' without the required permission",
+            )  # fmt: skip
         return BusResult(reason is None, reason, row.row_id, event.seq)
 
     def submit(self, env: Envelope) -> BusResult:

@@ -120,9 +120,20 @@ def test_verified_performance_changes_selection(session):
     _verdicts(session, "LUMEN", "pass", 5)
     r = run(session, creative_style="lifestyle", video_format="9:16")
     cands = by_handle(r)
-    assert cands["NOVA"].factors["success"] == round(1 / 7, 6)
-    assert cands["LUMEN"].factors["success"] == round(6 / 7, 6)
+    # Phase 4 default prior Beta(2,2): (passes + 2) / (verified + 4)
+    assert cands["NOVA"].factors["success"] == round(2 / 9, 6)
+    assert cands["LUMEN"].factors["success"] == round(7 / 9, 6)
     assert r.selected.handle == "LUMEN"
+
+
+def test_success_prior_shrinks_small_histories(session):
+    """One lucky pass moves Beta(1,1) to 0.667 but Beta(2,2) only to 0.6; new agents stay 0.5."""
+    _verdicts(session, "LUMEN", "pass", 1)
+    b11 = by_handle(run(session, creative_style="lifestyle", success_prior=1.0))
+    b22 = by_handle(run(session, creative_style="lifestyle", success_prior=2.0))
+    assert b11["LUMEN"].factors["success"] == round(2 / 3, 6)
+    assert b22["LUMEN"].factors["success"] == 0.6
+    assert b11["NOVA"].factors["success"] == b22["NOVA"].factors["success"] == 0.5
 
 
 def test_needs_review_verdicts_do_not_count(session):

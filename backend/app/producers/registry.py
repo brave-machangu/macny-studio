@@ -3,9 +3,14 @@ partner selection (partners are chosen by discovery)."""
 
 from types import ModuleType
 
-from app.producers import lumen, nova, orbit
+from app.producers import lumen, nova, orbit, quickcut
 
-STUDIOS: dict[str, ModuleType] = {"NOVA": nova, "LUMEN": lumen, "ORBIT": orbit}
+STUDIOS: dict[str, ModuleType] = {
+    "NOVA": nova,
+    "LUMEN": lumen,
+    "ORBIT": orbit,
+    "QUICKCUT": quickcut,  # synthetic adversarial test agent
+}
 
 
 def studio_for(handle: str) -> ModuleType | None:

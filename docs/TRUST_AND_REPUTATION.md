@@ -1,29 +1,157 @@
 # Trust and Reputation
 
+> Implemented in Phase 4 (`backend/app/core/reputation.py`, `agents/sentinel.py`,
+> `production/verification.py`). The Phase 0 plan had different deltas (+6/−10/−5, +3); the
+> implemented values below supersede it. Review-based rules (`REVIEW_RECEIVED`, `FAKE_REVIEW`)
+> and `TASK_ABANDONED` are **Phase 6** and not implemented yet.
+
 ## 1. Model
-- Score range 0–100, new agents start at **50**. Primary agents start at 50 too (no favouritism).
-- Score = clamp(50 + Σ ledger deltas, 0, 100). The `agents.reputation` column is a cache
-  recomputed in the same transaction as the ledger insert; `GET /agents/{id}/reputation/verify`
-  recomputes from scratch and compares.
-- Every ledger row: `agent_id, rule_id, delta, evidence_type, evidence_id, campaign_id, actor, created_at`.
-  `reputation.apply()` raises if the evidence row does not exist.
+- Score range 0–100. Every agent (primary or test) starts at the neutral **50**.
+- `agents.reputation` is a **cache** of the last ledger row's `new_score`; it is written in the
+  same transaction as the ledger row and its `reputation.changed` audit event.
+- Each `reputation_events` row: `agent_id, previous_score, delta (after clamping), rule_delta,
+  new_score, rule_id, category, evidence_type, evidence_id, task_ref, campaign_id, explanation,
+  idempotency_key, event_seq, created_at`.
+- Clamping is applied **stepwise** (`new = clamp(prev + rule_delta)`), so a ledger replay uses the
+  same arithmetic. `recompute()` replays rows in `event_seq` order from 50 and checks both the
+  final score and the chain (each `previous_score` = prior `new_score`).
+  `GET /api/agents/{id}/reputation/verify` exposes it; tampering with the cached score is detected.
 
 ## 2. Rule table (single source: `core/reputation.py::RULES`)
-| Rule | Trigger (evidence) | Delta |
+| Rule | Delta | Evidence | When |
+|---|---|---|---|
+| `QA_PASS` | +5 | verification | producer's exact artifact passed SENTINEL |
+| `RECOVERY_BONUS` | +2 | verification | a PASS whose previous verified outcome was a FAIL |
+| `QA_FAIL` | −8 | verification | FAIL, category `incorrect_facts` or `poor_quality` |
+| `QA_FAIL_FACTS` | −6 | verification | additional, FAIL `incorrect_facts` (wrong/missing commercial claim) |
+| `REPEATED_FAILURE` | −5 | verification | ≥ 2 FAILs within the producer's last 3 verified outcomes |
+| `POLICY_VIOLATION` | −15 | verification | FAIL `policy_violation` (manifest misstates producer/key/campaign) |
+| `UNAUTHORIZED_ACTION` | −10 | message | a **correctly signed** message rejected `permission_denied:missing_scope` (e.g. a producer issuing its own verdict) |
+| `CAMPAIGN_DELIVERED` | +2 | approval | ATLAS and SENTINEL, when a human approves an artifact that **passed** |
+
+Why these numbers: a failure costs more than a success earns (−8 vs +5) so a producer cannot
+"average out" bad work with volume; wrong prices/discounts cost extra (−14 total) because they
+are the commercial harm the system exists to prevent; one failure from neutral (50 → 36) already
+drops a producer below discovery's minimum reputation (40), so a second campaign does not go to
+it until a human reinstates/reviews. The values are judgement calls, not tuned on data.
+
+### Never changes reputation (`reputation.NO_EFFECT`, asserted in tests)
+| Outcome | Why |
+|---|---|
+| `needs_review` (low OCR confidence, ambiguous or possible contradictions) | uncertainty is not evidence |
+| FAIL `integrity` (file differs from the signed submission) | cannot be attributed to the producer; logged as a security finding, sent to a human |
+| infrastructure (missing tesseract/ffmpeg, crashes, restarts) | not the agent's fault |
+| cancellation during render or verification | a human decision, not a failure |
+| a forged message (bad signature) naming an agent | proves nothing about the named agent |
+| self-reviews, endorsements, reviews in general | no rule uses review evidence |
+| LLM output, operator edits | no code path; operators can suspend/reinstate but not set scores |
+
+### Idempotency and duplicates
+`idempotency_key = "{rule}:{agent}:{task_ref}"` is **UNIQUE** and inserted with
+`INSERT … ON CONFLICT DO NOTHING`. `task_ref` is `artifact:<id>` (or `message:<id>` for
+unauthorized actions). Consequences: a duplicate submission, a replayed verdict message (the bus
+already rejects it as `duplicate_message`), a re-delivered verdict to the coordinator
+(`verification.consequences_applied` flag) and a second verification of the same task all
+produce **at most one** effect per rule. A verification is cached per
+`(artifact_id, artifact_sha256, policy_hash)` (unique index) so the same bytes under the same
+policy are never re-judged.
+
+### Concurrency
+`apply()` first executes `UPDATE agents SET reputation = reputation WHERE id = ?`, which takes
+SQLite's write lock **before** the current score is read; concurrent appliers queue (default
+5 s busy timeout) instead of losing updates. Tested with 24 threads racing on 12 tasks: 12 rows,
+stored score = recomputed score. No savepoints are used (pysqlite's legacy transaction handling
+makes an outermost `SAVEPOINT/RELEASE` behave like BEGIN/COMMIT).
+
+### Who may validate whom
+SENTINEL refuses to verify (fail closed, `verification.refused` event) unless: the submission is
+an accepted, signed `artifact.submit` from the artifact's producer to this verifier; the verifier
+is the one selected in the approved plan; verifier ≠ producer; **owners differ**; it holds
+`verdict:write` and `artifact:read` and is active. The coordinator re-checks the same rules plus
+`record_sha256` before applying any consequence. A producer cannot send `verdict.issue` at all
+(policy), and trying to is itself a proven violation.
+
+## 2a. Verdicts (SENTINEL)
+Order of rules (`verification/factcheck.py::decide`):
+1. **FAIL integrity**: file/manifest hash ≠ signed submission / artifact record, facts hash changed.
+2. **FAIL policy_violation**: manifest producer id/key fingerprint/campaign ≠ registry, producer
+   lacks `artifact:write`.
+3. **NEEDS_REVIEW infrastructure**: ffmpeg/ffprobe/tesseract unavailable.
+4. **FAIL poor_quality**: unreadable or undecodable video (full decode, not only ffprobe), wrong
+   codec/pix_fmt/resolution/fps, duration outside ±0.1 s, no faststart, scene structure ≠ plan.
+5. **FAIL incorrect_facts**: a *confirmed* contradiction (a %, money amount, year or day range not
+   in the approved facts, read at confidence ≥ 85 in ≥ 2 frames), or a *critical* fact (discount,
+   sale price, dates, business) missing from a scene that is otherwise legible.
+6. **NEEDS_REVIEW uncertain**: any required fact below 70 confidence, missing secondary fact,
+   weak contradiction, missing fact in an illegible scene, or a fact seen only as a partial read.
+7. **PASS** otherwise.
+
+Partial reads: Tesseract sometimes drops a glyph of very large text (a real run read a 220 px
+"30%" as "0%" at confidence 93 in three frames). A token whose digits are a strict prefix/suffix of
+an approved value is recorded under `partial_reads` and can never confirm a contradiction. Cost:
+a genuinely wrong value that happens to be a fragment of the right one ("0%" for "30%") becomes
+NEEDS_REVIEW, not FAIL — the safe direction.
+
+### Sampling (limits stated in every record)
+Positions come from the **approved plan's scene durations and the probed real duration**, never
+the producer's manifest: per scene the most stable point `end − min(0.3, 0.15·d)` (all OCR
+variants + manifest boxes as region *hints*), a second point at `0.72·d`, plus coverage frames
+every 1.0 s (cheaper OCR variants). For the 15 s demo that is 20 of 450 frames (4.4 %). The record
+stores every timestamp, `frames_inspected`, `video_frames` and `complete_coverage: false`. A claim
+shown for less than the sampling gap (~0.5 s) between samples can be missed; density is
+configurable (`verify_samples_per_scene`, `verify_coverage_interval_seconds`).
+
+### Signed verification record
+Stored in `verifications.record` and sent as the `verdict.issue` payload (SENTINEL → ATLAS,
+Ed25519-signed): verification id, campaign id, artifact id + sha256 + manifest sha256, producer
+and verifier identity (id, handle, key fingerprint), submission message id, all integrity,
+identity and technical checks, expected facts, extracted tokens with confidence, required-fact
+results, contradictions, partial reads, lowest OCR confidence, sampling timestamps, verdict,
+category, reasons, explanation, policy (version, thresholds, hash), monotonic timings, timestamp.
+`record_sha256` = SHA-256 of its canonical JSON.
+
+## 2b. Success rate and fairness
+Discovery's success factor used Laplace smoothing `(passes + 1) / (verified + 2)` (Beta(1,1)).
+Phase 4 makes the prior configurable and defaults to **Beta(2,2): `(passes + 2) / (verified + 4)`**.
+
+| History | Beta(1,1) | Beta(2,2) |
 |---|---|---|
-| `QA_PASS` | producer's artifact passed verification (verification) | +6 |
-| `QA_FAIL` | producer's artifact failed (verification) | −10 |
-| `QA_FAIL_FACTS` | additional penalty if a brief fact was misstated (verification finding F1/F2) | −5 |
-| `CAMPAIGN_DELIVERED` | campaign RELEASED: coordinator and verifier (campaign) | +3 |
-| `HUMAN_OVERRIDE_VERIFIER` | human rejects an artifact SENTINEL passed (approval) | −8 to verifier |
-| `REVIEW_RECEIVED` | valid review: (rating−3) × 1.5 × reviewer weight (review) | −3 … +3 |
-| `IMPERSONATION` | signature/identity failure (security incident) | −25 to real sender key owner if known; unknown keys are logged only |
-| `FAKE_REVIEW` | rejected review (security incident) | −15 to reviewer |
-| `TASK_ABANDONED` | accepted then timed out (message) | −4 |
+| new agent, 0/0 | 0.500 | 0.500 |
+| 1 lucky pass, 1/1 | 0.667 | 0.600 |
+| 1 unlucky fail, 0/1 | 0.333 | 0.400 |
+| 5/5 | 0.857 | 0.778 |
+| 0/5 | 0.143 | 0.222 |
+| 50/50 | 0.981 | 0.963 |
 
-Auto-suspension: score < 20 → `status = suspended`, excluded from discovery, operator can reinstate.
+Trade-off: the stronger prior is fairer to new and unlucky agents (one bad sample cannot sink
+them) at the cost of rewarding genuinely good agents more slowly. With the small histories a
+hackathon (and an early marketplace) has, variance dominates, so the stronger prior is the
+better choice; it converges to the raw rate as history grows.
 
-## 3. Review validity (deterministic)
+**Double counting.** A single verdict currently influences ranking twice: through the
+reputation factor (weight 0.25, delta ±5…14 points) and through the success factor (weight 0.30).
+This is deliberate but bounded: reputation also carries non-verdict evidence (policy violations,
+delivery) and has no time decay, while success rate is purely verdict-based. One FAIL from
+neutral moves the discovery score by about 0.25·0.14 + 0.30·0.10 ≈ 0.065. The alternative
+(success rate *only* from reputation, or reputation without QA rules) was rejected because then
+either policy violations or task quality would disappear from ranking. needs_review verdicts are
+excluded from both.
+
+## 2c. Suspension, recovery and reassignment
+- Automatic suspension (`enforce_suspension`, after each verdict): score < 20
+  (`reputation_suspend_below`) or 3 consecutive verified FAILs
+  (`reputation_consecutive_fail_suspend`). Suspended agents are excluded from discovery and
+  cannot send authorised messages; history is kept.
+- Recovery is human-controlled: `POST /api/agents/{id}/reinstate {reason}` lifts the suspension
+  but **never edits the score**; an agent below 40 still is not selected until a human picks it
+  or the threshold changes. A later PASS after a FAIL earns `RECOVERY_BONUS`.
+- Reassignment: after a FAIL in `incorrect_facts`, `poor_quality` or `policy_violation`, ATLAS
+  re-runs discovery in normal mode (no test agents) **excluding every producer that failed the
+  campaign**, records `plan.reassignment {from_plan_id, from_producer_id, reason, evidence}`
+  and renders once more. `max_auto_reassignments` is capped at 1 by validation. Integrity
+  failures, a second failure, or no eligible producer → `needs_human`.
+
+## 3. Review validity (Phase 6, planned — not implemented yet)
 A review is **accepted** only if all hold; otherwise rejected with reason and `FAKE_REVIEW` applied:
 1. Envelope signature valid (reviewer is who they claim to be).
 2. Reviewer ≠ subject and reviewer.owner ≠ subject.owner.
@@ -59,5 +187,6 @@ within 24 h → all held and flagged.
   (expected `count` / `head_hash`) reveals it.
 
 ## 5. What reputation can NOT be changed by
-LLM output, unsigned messages, self-reviews, operator UI edits (operators can suspend, not edit
-scores), or anything without an evidence row.
+LLM output, unsigned or forged messages, self-reviews, reviews/endorsements, duplicate or replayed
+messages, needs-review or infrastructure outcomes, cancellations, operator edits (operators can
+suspend and reinstate, not set scores), or anything without a persisted evidence row.

@@ -1,5 +1,5 @@
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
@@ -99,9 +99,10 @@ def new_version(
 def _planner(session: Session) -> Agent:
     """The coordinating agent is whoever holds campaign.plan (not a partner selection)."""
     agents = session.execute(
-        select(Agent).where(Agent.status == "active", Agent.is_test_agent.is_(False))
+        select(Agent)
+        .where(Agent.status == "active", Agent.is_test_agent.is_(False))
         .order_by(Agent.handle)
-    ).scalars()  # fmt: skip
+    ).scalars()
     planners = [a for a in agents if PLANNER_CAPABILITY in a.capabilities]
     if not planners:
         raise HTTPException(503, "No active planning agent is registered")
@@ -110,8 +111,13 @@ def _planner(session: Session) -> Agent:
 
 @router.post("/{campaign_id}/plan", response_model=PlanOut, status_code=201)
 async def plan(
-    campaign_id: str, request: Request, session: Annotated[Session, Depends(get_session)]
+    campaign_id: str,
+    request: Request,
+    session: Annotated[Session, Depends(get_session)],
+    scenario: Literal["bad_work"] | None = None,
 ) -> PlanOut:
+    """Plan with ATLAS. ``scenario=bad_work`` is the controlled incorrect-work demo: only
+    synthetic test agents are eligible as producer (labelled in the plan and the ledger)."""
     campaign = _get(session, campaign_id)
     settings = request.app.state.settings
     atlas = Atlas(
@@ -125,9 +131,10 @@ async def plan(
             settings.discovery_weight_workload,
         ),
         settings.discovery_min_reputation,
+        settings.discovery_success_prior,
     )
     try:
-        result = await atlas.plan(campaign)
+        result = await atlas.plan(campaign, scenario=scenario)
     except service.CampaignError as exc:
         if exc.code in ("illegal_transition",):
             raise

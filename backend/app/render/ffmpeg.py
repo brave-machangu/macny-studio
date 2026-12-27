@@ -49,6 +49,7 @@ async def run(
     cancel: asyncio.Event | None = None,
     handle: ProcessHandle | None = None,
     timeout: float = 600.0,
+    env: dict[str, str] | None = None,
 ) -> tuple[bytes, bytes]:
     """Run a process in its own session; kill the whole group on cancel or timeout."""
     proc = await asyncio.create_subprocess_exec(
@@ -57,6 +58,7 @@ async def run(
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
         start_new_session=True,
+        env={**os.environ, **env} if env else None,
     )
     if handle is not None:
         handle.process = proc
@@ -162,30 +164,77 @@ async def is_faststart(path: Path) -> bool:
 
 
 async def extract_frames(
-    video: Path, timestamps: list[float], out_dir: Path, binary: str = "ffmpeg"
+    video: Path,
+    timestamps: list[float],
+    out_dir: Path,
+    binary: str = "ffmpeg",
+    *,
+    parallel: int = 1,
+    cancel: asyncio.Event | None = None,
 ) -> list[Path]:
-    """Extract one PNG per timestamp (accurate seek). Returns the paths in order."""
+    """Extract one PNG per timestamp (accurate seek). Returns the paths in timestamp order.
+
+    ``parallel`` bounds how many single-frame FFmpeg processes run at once.
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
-    paths = []
-    for i, ts in enumerate(timestamps):
+    gate = asyncio.Semaphore(max(1, parallel))
+
+    async def one(i: int, ts: float) -> Path:
         dest = out_dir / f"frame_{i:02d}_{ts:07.3f}.png"
-        await run(
+        async with gate:
+            await run(
+                [
+                    binary,
+                    "-hide_banner",
+                    "-nostdin",
+                    "-loglevel",
+                    "error",
+                    "-y",
+                    "-ss",
+                    f"{ts:.3f}",
+                    "-i",
+                    str(video),
+                    "-frames:v",
+                    "1",
+                    str(dest),
+                ],
+                cancel=cancel,
+                timeout=60,
+            )
+        return dest
+
+    return list(await asyncio.gather(*(one(i, ts) for i, ts in enumerate(timestamps))))
+
+
+async def decode_errors(
+    video: Path, binary: str = "ffmpeg", cancel: asyncio.Event | None = None
+) -> str | None:
+    """Decode every frame (no output). Returns the error text, or None if the video is clean.
+
+    ffprobe only reads container metadata: a truncated faststart MP4 still probes as valid.
+    """
+    try:
+        _, err = await run(
             [
                 binary,
                 "-hide_banner",
                 "-nostdin",
-                "-loglevel",
+                "-v",
                 "error",
-                "-y",
-                "-ss",
-                f"{ts:.3f}",
+                "-xerror",
                 "-i",
                 str(video),
-                "-frames:v",
-                "1",
-                str(dest),
+                "-f",
+                "null",
+                "-",
             ],
-            timeout=60,
+            cancel=cancel,
+            timeout=120,
         )
-        paths.append(dest)
-    return paths
+    except ProcessFailed as exc:
+        return _tail(exc.stderr) or f"exit {exc.code}"
+    return _tail(err.decode(errors="replace")) or None
+
+
+def _tail(text: str, lines: int = 3) -> str:
+    return " | ".join(line.strip() for line in text.strip().splitlines()[-lines:])[:300]

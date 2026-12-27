@@ -67,6 +67,7 @@ class RenderContext:
     fps: int
     product_images: list[Asset] = field(default_factory=list)
     asset_issues: list[str] = field(default_factory=list)
+    options: dict = field(default_factory=dict)  # studio-specific settings (test agents)
 
     @property
     def u(self) -> float:

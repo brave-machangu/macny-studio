@@ -142,3 +142,46 @@ Format: date · tool/model · what was asked · what was produced · what humans
   `PERFORMANCE_REPORT.md`. Test doubles: none for FFmpeg or Tesseract. The only LLM
   stand-in in Phase 3 tests is the real offline fallback path (Ollama unreachable), which is
   labelled `template_fallback`.
+
+## 2026-12-27 — Phase 4: independent verification and evidence-backed reputation (Claude Code)
+- **Built with AI assistance:**
+  - SENTINEL (`agents/sentinel.py`): fail-closed authorisation, integrity/identity/technical
+    checks, independent plan-based sampling, OCR fact logic, signed `verdict.issue`.
+  - Fact logic as pure functions (`verification/factcheck.py`, `sampling.py`, `policy.py`).
+  - Reputation ledger (`core/reputation.py`).
+  - Coordinator with one automatic reassignment (`production/verification.py`,
+    `Atlas.reassign`).
+  - Approval/release/reputation API, the QUICKCUT synthetic fault studio, and recovery for
+    interrupted verifications.
+- **Found by real runs, not assumed:**
+  - **False positive on a correct video.** NOVA's correct video was FAILed because Tesseract
+    read the 220 px "30%" as "0%" (confidence 93, 3 frames); the reassignment then penalised
+    an innocent producer. Fixed with partial-read detection: a fragment of an approved value
+    never confirms a contradiction. The real OCR words are a regression test.
+  - **ffprobe accepts a truncated faststart MP4** (moov at the front) as a valid 15 s video.
+    Frame extraction then failed, and the campaign was left waiting as an "infrastructure"
+    error. SENTINEL now fully decodes the video, and an undecodable file is a FAIL
+    attributable to the producer.
+  - **QUICKCUT `short_duration` couldn't be rendered.** Shrinking scenes was rejected by the
+    engine's own timeline guard (good). The fault is now a truncated export (stream copy to
+    80 %).
+  - **Ledger replay order.** `reputation.ledger()` ordered by (created_at, random id), which
+    could replay same-timestamp rows out of order. It now orders by `event_seq`.
+  - **SAVEPOINT design flaw.** The first `apply()` used `begin_nested()`. With pysqlite's
+    legacy transactions, an outermost SAVEPOINT/RELEASE behaves like BEGIN/COMMIT, so it
+    could commit the caller's work early. It now uses lock-first plus `INSERT … ON CONFLICT
+    DO NOTHING`.
+  - **The manual `/verify` endpoint was sync,** so it had no event loop to schedule the job.
+    The e2e test caught it; it is now async.
+- **Verification:** `pytest` → 279 passed, 1 deselected (the `llm` test), 0 skipped (242 before Phase 4); `pytest -m llm` → 1 passed; ruff clean.
+- **Honest limits:**
+  - POLICY_VIOLATION (lying manifest) is covered by unit tests of the verdict rules, not by a
+    real QUICKCUT fault.
+  - Sampling inspects 20 of 450 frames.
+  - The deltas are judgement calls, not fitted to data.
+  - Review rules (fake reviews) remain Phase 6.
+- **Test doubles:**
+  - `tests/test_factcheck.py` feeds constructed OCR readings to pure functions (labelled).
+  - `tests/test_reputation.py` and the benchmark create labelled fixture verification rows.
+  - All verdicts in `tests/test_verification_e2e.py` come from real FFmpeg renders and real
+    Tesseract.

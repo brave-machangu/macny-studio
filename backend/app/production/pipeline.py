@@ -219,6 +219,7 @@ async def run_job(state, job_id: str, rt: JobRuntime) -> None:
                 settings.render_fps,
                 images,
                 issues,
+                {"quickcut_fault": settings.quickcut_fault, "ffmpeg": settings.ffmpeg_binary},
             )
             output = studio.build(ctx)
             watch.lap("creative_decisions")
@@ -257,12 +258,37 @@ async def run_job(state, job_id: str, rt: JobRuntime) -> None:
             watch.lap("encode")
             _check_cancel(rt)
 
-            # 5. Technical validation of the real output.
-            probe = await ffmpeg.probe(tmp_out, settings.ffprobe_binary)
-            fast = await ffmpeg.is_faststart(tmp_out)
-            _validate_output(
-                probe, w, h, settings.render_fps, float(campaign.duration_seconds), fast
-            )
+            post = getattr(studio, "post_render", None)
+            if post is not None:  # synthetic test agents only (e.g. corrupting their output)
+                post(tmp_out, ctx)
+
+            # 5. Technical validation of the real output (a sloppy studio may skip it; SENTINEL
+            # checks independently either way).
+            try:
+                probe = await ffmpeg.probe(tmp_out, settings.ffprobe_binary)
+                fast = await ffmpeg.is_faststart(tmp_out)
+            except (ffmpeg.ProcessFailed, ValueError, KeyError, StopIteration):
+                if getattr(studio, "SELF_CHECK", True):
+                    raise
+                probe = ffmpeg.ProbeResult(
+                    "unknown",
+                    None,
+                    "unknown",
+                    w,
+                    h,
+                    float(settings.render_fps),
+                    0.0,
+                    None,
+                    False,
+                    None,
+                    "unknown",
+                    tmp_out.stat().st_size,
+                )
+                fast = False
+            if getattr(studio, "SELF_CHECK", True):
+                _validate_output(
+                    probe, w, h, settings.render_fps, float(campaign.duration_seconds), fast
+                )
             watch.lap("validate")
             _check_cancel(rt)
 

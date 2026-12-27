@@ -42,7 +42,10 @@ MIN_SMOKE_CONFIDENCE = 60.0
 def ocr_runs(tmp_path_factory) -> dict:
     base = tmp_path_factory.mktemp("ocr")
     settings = Settings(
-        data_dir=base / "data", ollama_url="http://127.0.0.1:9", render_preset="veryfast"
+        data_dir=base / "data",
+        ollama_url="http://127.0.0.1:9",
+        render_preset="veryfast",
+        verify_automatically=False,
     )
     runs = {}
     with TestClient(create_app(settings)) as api:

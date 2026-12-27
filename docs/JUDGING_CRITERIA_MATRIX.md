@@ -5,12 +5,12 @@
 |---|---|---|---|
 | R1 Agent profiles (capabilities, owners, permissions) | ✅ `agents` table, `GET /api/agents/{id}`, explicit `scripts.sync_registry` (keeps identity) | ✅ `test_api.py`, `test_registry.py`, `test_registry_sync.py` | Open NOVA/LUMEN/ORBIT profiles: scopes, specialties, fingerprints |
 | R2 Autonomous discovery | ✅ `core/discovery.py`: filters + weighted ranking, every candidate stored in `discovery_runs`; ATLAS selects by rank | ✅ `test_discovery.py` (style, format, availability, tie-break, owner conflict, verified performance), `test_atlas.py::test_atlas_and_discovery_code_do_not_name_partners` | `POST /api/discovery/preview` for each style → NOVA / LUMEN / ORBIT; toggle availability → selection changes |
-| R3 Three agents, one real task | ✅ planning (ATLAS, real local LLM) + ✅ production (discovery-selected NOVA/LUMEN/ORBIT render a real MP4, signed offer/accept/submit) · ⏳ SENTINEL verdict (Phase 4) | ✅ `test_atlas.py`, `test_production_api.py`, `test_render_ffmpeg.py`, `test_ocr_smoke.py` | Submit brief → plan → render → play MP4 marked *pending verification* |
-| R4 Reputation up & down | Evidence-backed ledger, rule table | `test_reputation.py` (evidence guard, recompute, suspension) | Ledger "Why?" links after S3: QUICKCUT −15, NOVA +6 |
+| R3 Three agents, one real task | ✅ planning (ATLAS, real local LLM) + ✅ production (discovery-selected NOVA/LUMEN/ORBIT render a real MP4, signed offer/accept/submit) + ✅ SENTINEL independent verification with signed verdict, human approval, release (Phase 4) | ✅ `test_atlas.py`, `test_production_api.py`, `test_ocr_smoke.py`, `test_verification_e2e.py::test_correct_campaign_is_verified_approved_and_released` | Brief → plan → render → SENTINEL PASS → approve → download released MP4 (`scripts/phase4_demo.py`) |
+| R4 Reputation up & down | ✅ `core/reputation.py`: evidence-backed ledger, one-table rules, idempotent, lock-first concurrency, recompute, auto-suspension | ✅ `test_reputation.py` (evidence guard, duplicates, 24-thread race, clamp + reconstruction, restart, suspension, signed vs forged violation), `test_verification_e2e.py` | `GET /api/agents/QUICKCUT/reputation`: 50 → 36 after a 70% video; NOVA 50 → 55 after its PASS |
 | R5 Oversight, visibility, cancel | ✅ Cancel kills FFmpeg process group, nothing released; restart recovery; ledger of decisions · ⏳ SSE, approval gate | ✅ `test_cancel_stops_render_and_releases_nothing`, `test_restart_reconciles_interrupted_jobs_and_orphan_files` · ⏳ `test_approval.py`, `test_sse_resume.py` | Cancel a running render live; suspend an agent and rerun discovery |
 | R6a Impersonation | Ed25519 envelopes, nonce, homoglyph handle rule | `tests/adversarial/test_s1_impersonation.py` | Attack lab S1 → 3 incidents, MIMIC 50→25 |
 | R6b Fake reviews | Review validity rules, burst detection, weighting | `test_s2_fake_reviews.py` | S2 → 5 rejections, ranking unchanged |
-| R6c Bad work | SENTINEL F1–F4/M1–M3, re-discovery | `test_s3_bad_work.py` | S3 → FAIL evidence (expected 20 %, found 30 %), retry with NOVA passes |
+| R6c Bad work | ✅ SENTINEL facts/contradictions/technical/integrity checks; QUICKCUT synthetic faults; one automatic reassignment via discovery | ✅ `test_verification_e2e.py` (70% discount, $45, missing price, conflicting badge, truncated, corrupt, tampered) | `plan?scenario=bad_work` → FAIL ("shows 70% but approved is 30%") → reassigned → NOVA PASS |
 | Test agents separate | `is_test_agent` flag, own owners/keys | asserted in scenario tests | Badges in directory |
 | Document each scenario | Auto-generated reports from events | report generator test | Show report markdown |
 
@@ -24,7 +24,8 @@
 | Demo & explanation (15) | Scripted 3-min demo, live attack lab, interview cheat sheet for quick code changes |
 
 ## Likely interview modifications (pre-rehearse)
-- Change a reputation delta (`RULES` in `core/reputation.py`) and rerun S3.
+- Change a reputation delta (`RULES` in `core/reputation.py`) and rerun `pytest tests/test_reputation.py tests/test_verification_e2e.py -k wrong_discount`.
+- Change a verification threshold (`verify_*` in `config.py`); the policy hash changes so cached verdicts are not reused.
 - Add a banned claim pattern (`_PATTERNS` in `core/claims.py`) and add a test case in `test_claims.py`.
 - Change discovery weights or minimum reputation (`config.py`, or `MACNY_DISCOVERY_WEIGHT_*` env vars).
 - Add a creative style: `CreativeStyle` in `campaigns/schemas.py` plus `style.`/`specialty.` capabilities in `registry/specs.py`, then `scripts.sync_registry`.
@@ -46,3 +47,10 @@
   prices and discounts are not reported as found.
 - Engineering trade-offs: `ARCHITECTURE_DECISIONS.md` (15 ADRs); measurements:
   `PERFORMANCE_REPORT.md`.
+
+## Phase 4 evidence (2026-12-27)
+- Real verdicts on real 720p renders: correct NOVA video PASS (8/8 facts, min confidence 92.0, 20
+  sampled frames); QUICKCUT 70% / $45 / missing price / conflicting badge → FAIL incorrect_facts;
+  truncated and corrupt files → FAIL poor_quality; file changed after submission → FAIL
+  integrity with no penalty; low-confidence (threshold-driven) and missing tesseract → NEEDS_REVIEW
+  with no penalty. Reputation and reassignment details: `PHASE_4_WALKTHROUGH.md`.

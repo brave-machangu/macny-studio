@@ -204,9 +204,22 @@ class CampaignPlan(Base):
 
 
 class Verification(Base):
-    """SENTINEL verdicts (written from Phase 4). Discovery reads these as verified history."""
+    """SENTINEL verdicts. Discovery reads pass/fail rows as verified history.
+
+    One row per (artifact, artifact digest, policy): re-running verification with the same
+    policy on the same bytes returns the stored verdict instead of a new one.
+    """
 
     __tablename__ = "verifications"
+    __table_args__ = (
+        Index(
+            "ux_verification_artifact_policy",
+            "artifact_id",
+            "artifact_sha256",
+            "policy_hash",
+            unique=True,
+        ),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     campaign_id: Mapped[str] = mapped_column(String(36), index=True)
@@ -215,6 +228,78 @@ class Verification(Base):
     verifier_id: Mapped[str] = mapped_column(ForeignKey("agents.id"))
     verdict: Mapped[str] = mapped_column(String(16))  # pass | fail | needs_review
     findings: Mapped[list[dict]] = mapped_column(JSON, default=list)
+    created_at: Mapped[str] = mapped_column(String(40), default=utc_now_iso)
+    # Phase 4
+    artifact_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    artifact_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    manifest_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    policy_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    category: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    explanation: Mapped[str | None] = mapped_column(Text, nullable=True)
+    record: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    record_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    ocr_min_confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    submission_message_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    verdict_message_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    consequences_applied: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class VerificationJob(Base):
+    __tablename__ = "verification_jobs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    campaign_id: Mapped[str] = mapped_column(ForeignKey("campaigns.id"), index=True)
+    artifact_id: Mapped[str] = mapped_column(ForeignKey("artifacts.id"))
+    submission_message_id: Mapped[str] = mapped_column(String(36))
+    verifier_id: Mapped[str] = mapped_column(ForeignKey("agents.id"))
+    status: Mapped[str] = mapped_column(String(20), default="queued")
+    # queued | running | completed | failed | cancelled
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    verification_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    created_at: Mapped[str] = mapped_column(String(40), default=utc_now_iso)
+    started_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    finished_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
+
+
+class ReputationEvent(Base):
+    """Append-only reputation ledger. ``idempotency_key`` makes every effect happen once:
+    the same rule can never apply twice to the same agent for the same task."""
+
+    __tablename__ = "reputation_events"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    agent_id: Mapped[str] = mapped_column(ForeignKey("agents.id"), index=True)
+    rule_id: Mapped[str] = mapped_column(String(40))
+    category: Mapped[str] = mapped_column(String(32))
+    previous_score: Mapped[float] = mapped_column(Float)
+    delta: Mapped[float] = mapped_column(Float)  # applied change (after 0..100 clamping)
+    rule_delta: Mapped[float] = mapped_column(Float)  # configured change
+    new_score: Mapped[float] = mapped_column(Float)
+    evidence_type: Mapped[str] = mapped_column(String(32))
+    evidence_id: Mapped[str] = mapped_column(String(36))
+    task_ref: Mapped[str] = mapped_column(String(80))
+    campaign_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    explanation: Mapped[str] = mapped_column(Text)
+    idempotency_key: Mapped[str] = mapped_column(String(200), unique=True)
+    event_seq: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[str] = mapped_column(String(40), default=utc_now_iso)
+
+
+class Approval(Base):
+    """Human release decision, bound to the exact verified bytes."""
+
+    __tablename__ = "approvals"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    campaign_id: Mapped[str] = mapped_column(ForeignKey("campaigns.id"), index=True)
+    artifact_id: Mapped[str] = mapped_column(ForeignKey("artifacts.id"), index=True)
+    artifact_sha256: Mapped[str] = mapped_column(String(64))
+    verification_id: Mapped[str] = mapped_column(ForeignKey("verifications.id"))
+    decision: Mapped[str] = mapped_column(String(16))  # approve | reject
+    acknowledged_uncertainty: Mapped[bool] = mapped_column(Boolean, default=False)
+    note: Mapped[str] = mapped_column(Text)
+    actor: Mapped[str] = mapped_column(String(64), default="OPERATOR")
     created_at: Mapped[str] = mapped_column(String(40), default=utc_now_iso)
 
 

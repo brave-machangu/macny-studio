@@ -87,3 +87,35 @@ per frame once per-producer reliability is known.
 - The LLM cold start was measured once. The model was already on disk, so download time is
   not included.
 - Wall-clock results depend on CPU turbo and thermal state under WSL2.
+
+## Phase 4 — verification and reputation (measured 2026-12-27)
+Source: `scripts/benchmark_verification.py --runs 5` → `data/benchmarks/verification-20261227T172916Z.json`
+(isolated temp data dir, 720x1280 libx264 `veryfast`, Tesseract 5.3.4, monotonic clock,
+same laptop as Phase 3, nothing else running). n = 5, so p95 is effectively the maximum
+(`p95_reliable: false`).
+
+| Operation | Median | p95 / max | Notes |
+|---|---|---|---|
+| Full campaign: plan (labelled fallback) → render → SENTINEL verdict | 22.7 s | 26.6 s | 5/5 PASS |
+| SENTINEL verification, end to end (job path) | 14.0 s | 16.5 s | 20 sampled frames |
+| ffprobe | 60 ms | 85 ms | |
+| Full decode (`-xerror -f null`) | 575 ms | 669 ms | added this phase: catches truncated files ffprobe accepts |
+| Frame extraction, 20 frames, sequential | 3.75 s | 4.01 s | Phase 3 behaviour |
+| Frame extraction, 20 frames, 4 in parallel | **1.76 s** | 2.07 s | now used by SENTINEL |
+| OCR, 20 frames, 4 parallel single-thread Tesseract | 12.4 s | 13.0 s | dominant cost (~88 %) |
+| Fact evaluation (pure Python) | 6.7 ms | 10.9 ms | |
+| Reputation `apply` + commit | 6.8 ms | 10.5 ms (max 40 ms) | n = 200 |
+| Reputation recompute, 200 ledger rows | 6.5 ms | — | consistent |
+| Peak RSS: Python process / largest child (FFmpeg encode) | 96 MB / 287 MB | — | `getrusage` |
+
+Choices driven by these numbers:
+- **Reliability before latency:** the full decode (≈ 0.6 s) was added even though it is pure cost
+  on a good file, because it turned a stuck campaign into a correct FAIL.
+- Parallel frame extraction halved that stage at no accuracy cost (same frames, same order).
+- OCR is ~88 % of verification. Coverage frames use 2 variants instead of 4 and no region crops;
+  stable scene frames keep the full set. Further cuts (fewer coverage frames) would trade
+  coverage for speed and were **not** made.
+- **No redundant OCR:** a verdict is cached per `(artifact_id, artifact_sha256, policy_hash)`; any
+  change to the bytes or to a threshold/sampling setting forces a fresh inspection.
+- Verification shares the single job slot with rendering (concurrency 1), so OCR never competes
+  with an encode for the 4 cores.
