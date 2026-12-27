@@ -3,6 +3,7 @@
 from functools import cached_property
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -17,9 +18,23 @@ class Settings(BaseSettings):
     # Inter-agent message acceptance
     message_max_skew_seconds: int = 300
 
-    # Local AI + media (used from Phase 2 onwards)
+    # Local AI (Ollama). Only localhost is used; no external inference.
     ollama_url: str = "http://localhost:11434"
     ollama_model: str = "qwen3:1.7b"
+    ollama_timeout_seconds: float = 60.0
+    ollama_keep_alive: str = "30m"
+    ollama_temperature: float = 0.3
+    ollama_num_predict: int = 400
+    llm_max_attempts: int = Field(2, ge=1, le=2)  # hard cap: at most two attempts
+
+    # Discovery scoring (weights must sum to 1.0; see docs/AGENT_PROTOCOL.md section 4)
+    discovery_weight_fit: float = 0.35
+    discovery_weight_reputation: float = 0.25
+    discovery_weight_success: float = 0.30
+    discovery_weight_workload: float = 0.10
+    discovery_min_reputation: float = 40.0
+
+    # Media
     render_width: int = 720  # development default; 1080x1920 is an optional final export
     render_height: int = 1280
 

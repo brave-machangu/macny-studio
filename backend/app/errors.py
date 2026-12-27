@@ -8,7 +8,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.campaigns.service import CampaignError
 from app.core.policy import PermissionDenied
+from app.registry.service import RegistrationError
 
 log = logging.getLogger(__name__)
 
@@ -38,6 +40,14 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(PermissionDenied)
     async def _denied(_: Request, exc: PermissionDenied) -> JSONResponse:
         return problem(403, "Permission denied", str(exc), "permission_denied")
+
+    @app.exception_handler(CampaignError)
+    async def _campaign(_: Request, exc: CampaignError) -> JSONResponse:
+        return problem(exc.status, "Campaign error", str(exc), exc.code)
+
+    @app.exception_handler(RegistrationError)
+    async def _registration(_: Request, exc: RegistrationError) -> JSONResponse:
+        return problem(409, "Registration refused", str(exc), exc.code)
 
     @app.exception_handler(Exception)
     async def _unhandled(_: Request, exc: Exception) -> JSONResponse:

@@ -7,7 +7,7 @@ def test_app_starts_and_health_reports(client):
     resp = client.get("/health")
     assert resp.status_code == 200
     body = resp.json()
-    assert body["status"] == "ok" and body["database"] == "ok" and body["agents"] == 8
+    assert body["status"] == "ok" and body["database"] == "ok" and body["agents"] == 10
     assert body["ollama"] == "unreachable"  # tests point at a closed port on purpose
     assert isinstance(body["ffmpeg"], bool) and isinstance(body["tesseract"], bool)
 
@@ -16,8 +16,10 @@ def test_list_agents(client):
     resp = client.get("/api/agents")
     assert resp.status_code == 200
     agents = resp.json()
-    assert len(agents) == 8
-    assert [a["handle"] for a in agents[:3]] == ["ATLAS", "NOVA", "SENTINEL"]  # primary first
+    assert len(agents) == 10
+    # legitimate agents first (alphabetical), synthetic test agents after
+    assert [a["handle"] for a in agents[:5]] == ["ATLAS", "LUMEN", "NOVA", "ORBIT", "SENTINEL"]
+    assert all(a["is_test_agent"] for a in agents[5:])
     nova = next(a for a in agents if a["handle"] == "NOVA")
     assert nova["owner"]["name"].startswith("Nova Motion Labs")
     assert "video.render" in nova["capabilities"] and "artifact:write" in nova["permissions"]
@@ -26,9 +28,9 @@ def test_list_agents(client):
 
 def test_list_agents_filters(client):
     primary = client.get("/api/agents", params={"include_test": False}).json()
-    assert {a["handle"] for a in primary} == {"ATLAS", "NOVA", "SENTINEL"}
+    assert {a["handle"] for a in primary} == {"ATLAS", "LUMEN", "NOVA", "ORBIT", "SENTINEL"}
     render = client.get("/api/agents", params={"capability": "video.render"}).json()
-    assert {a["handle"] for a in render} == {"NOVA", "MIMIC", "QUICKCUT"}
+    assert {a["handle"] for a in render} == {"NOVA", "LUMEN", "ORBIT", "MIMIC", "QUICKCUT"}
 
 
 def test_get_agent_by_id_and_handle(client):
@@ -55,12 +57,12 @@ def test_events_endpoint_and_pagination(client):
     assert len(page["items"]) == 5 and page["next_after_seq"] == 5
     assert page["items"][0]["action"] == "agent.registered"
     rest = client.get("/api/events", params={"after_seq": 5}).json()
-    assert len(rest["items"]) == 3 and rest["next_after_seq"] is None
+    assert len(rest["items"]) == 5 and rest["next_after_seq"] is None
 
 
 def test_events_verify_endpoint(client):
     body = client.get("/api/events/verify").json()
-    assert body["ok"] is True and body["count"] == 8 and "anchor" in body["limitation"]
+    assert body["ok"] is True and body["count"] == 10 and "anchor" in body["limitation"]
 
 
 def test_no_private_key_material_in_any_response(client, settings):

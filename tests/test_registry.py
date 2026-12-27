@@ -10,7 +10,10 @@ from app.models import Agent, Event, Owner
 from app.registry.service import RegistrationError, register_agent
 from app.registry.specs import ALL_AGENTS, PRIMARY_AGENTS, TEST_AGENTS, AgentSpec
 
-EXPECTED = {"ATLAS", "NOVA", "SENTINEL", "MIMIC", "SHILL-1", "SHILL-2", "SHILL-3", "QUICKCUT"}
+EXPECTED = {
+    "ATLAS", "NOVA", "SENTINEL", "LUMEN", "ORBIT",
+    "MIMIC", "SHILL-1", "SHILL-2", "SHILL-3", "QUICKCUT",
+}  # fmt: skip
 
 
 def _count(session, model) -> int:
@@ -20,7 +23,7 @@ def _count(session, model) -> int:
 def test_database_initialization_creates_all_agents(session):
     agents = list(session.execute(select(Agent)).scalars())
     assert {a.handle for a in agents} == EXPECTED
-    assert _count(session, Owner) == 6
+    assert _count(session, Owner) == 8
 
 
 def test_every_profile_has_required_fields(session):
@@ -35,10 +38,10 @@ def test_every_profile_has_required_fields(session):
 
 def test_identities_and_owners_are_distinct_for_primary_agents(session):
     primary = [a for a in session.execute(select(Agent)).scalars() if not a.is_test_agent]
-    assert len(primary) == 3
-    assert len({a.id for a in primary}) == 3
-    assert len({a.public_key for a in primary}) == 3
-    assert len({a.owner_id for a in primary}) == 3
+    assert len(primary) == 5
+    assert len({a.id for a in primary}) == 5
+    assert len({a.public_key for a in primary}) == 5
+    assert len({a.owner_id for a in primary}) == 5
 
 
 def test_test_agents_are_flagged_and_separate_from_primary(session):

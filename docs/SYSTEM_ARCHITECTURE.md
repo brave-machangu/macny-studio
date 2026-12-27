@@ -55,6 +55,11 @@ every *inter-agent action* passes the bus checks (signature, replay, permission)
   (conflict-of-interest rule in discovery).
 
 ## 5. Concurrency & cancellation
+**Single-worker limitation:** run exactly one uvicorn worker. The ledger's append lock and the
+in-process message bus are per-process; several workers could interleave ledger appends (the
+unique `hash` column would reject a fork, but requests would fail). The API has no
+authentication and must only be bound to localhost (uvicorn's default `127.0.0.1`); never expose it.
+
 - One `asyncio.Task` per campaign; a `CancelToken` checked between steps.
 - LLM calls via `httpx.AsyncClient` with timeout 60 s; FFmpeg via `asyncio.create_subprocess_exec`
   whose process is killed on cancel. Target: cancel acknowledged < 5 s.
@@ -81,5 +86,6 @@ export setting enabled only after benchmarking on the T500 laptop. All price/dis
 ## 8. Python dependencies (to install in Phase 1, all free)
 Installed and pinned in `backend/requirements.txt` (full lock: `backend/requirements.lock`):
 `fastapi uvicorn[standard] pydantic pydantic-settings sqlalchemy httpx cryptography pytest pytest-asyncio ruff`.
-System: `tesseract-ocr tesseract-ocr-eng` (apt; needs sudo — see README).
+System (verified 2026-12-27): FFmpeg 6.1.1, Tesseract 5.3.4 (`eng`, `osd`), Ollama 0.40.26 with
+`qwen3:1.7b`. `GET /health` reports `ffmpeg`, `tesseract` and `ollama`.
 Frontend: `react react-dom typescript vite tailwindcss @xyflow/react vitest @testing-library/react jsdom`.

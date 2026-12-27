@@ -18,7 +18,7 @@ ignore = []
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["backend", "."]
-addopts = "-q --strict-markers"
+addopts = "-q --strict-markers -m 'not llm'"
 markers = ["llm: requires a running local Ollama"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"

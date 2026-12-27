@@ -3,14 +3,16 @@
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import date
 
 from fastapi import FastAPI
 
-from app.api import agents, events, health
+from app.api import agents, campaigns, discovery, events, health
 from app.config import Settings
 from app.core.identity import KeyStore
 from app.db import create_schema, make_engine, make_session_factory
 from app.errors import install_error_handlers
+from app.llm.client import LLMConfig, OllamaClient
 from app.registry.service import init_registry
 
 log = logging.getLogger("macny")
@@ -39,6 +41,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.engine = engine
         app.state.session_factory = factory
         app.state.keystore = keystore
+        app.state.today = date.today
+        app.state.llm = OllamaClient(
+            LLMConfig(
+                base_url=settings.ollama_url,
+                model=settings.ollama_model,
+                timeout_seconds=settings.ollama_timeout_seconds,
+                keep_alive=settings.ollama_keep_alive,
+                temperature=settings.ollama_temperature,
+                num_predict=settings.ollama_num_predict,
+                max_attempts=settings.llm_max_attempts,
+            )
+        )
         yield
         engine.dispose()
 
@@ -47,6 +61,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router)
     app.include_router(agents.router)
     app.include_router(events.router)
+    app.include_router(campaigns.router)
+    app.include_router(discovery.router)
     return app
 
 

@@ -3,7 +3,17 @@
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import JSON, Boolean, Float, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -95,3 +105,114 @@ class Event(Base):
     timestamp: Mapped[str] = mapped_column(String(40))
     prev_hash: Mapped[str] = mapped_column(String(64))
     hash: Mapped[str] = mapped_column(String(64), unique=True)
+
+
+class Campaign(Base):
+    """A synthetic marketing brief. Fact columns are immutable once ``locked`` (see facts.py)."""
+
+    __tablename__ = "campaigns"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    parent_campaign_id: Mapped[str | None] = mapped_column(
+        ForeignKey("campaigns.id"), nullable=True
+    )
+    status: Mapped[str] = mapped_column(String(32), default="submitted")
+    locked: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Authoritative facts (stored canonically; money as strings to keep Decimal exactness)
+    business_name: Mapped[str] = mapped_column(String(100))
+    location: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    product: Mapped[str] = mapped_column(String(100))
+    objective: Mapped[str] = mapped_column(String(40))
+    target_audience: Mapped[str] = mapped_column(String(200))
+    brand_colors: Mapped[list[str]] = mapped_column(JSON, default=list)
+    currency: Mapped[str] = mapped_column(String(3))
+    original_price: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    discount_percent: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    sale_price: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    start_date: Mapped[str] = mapped_column(String(10))
+    end_date: Mapped[str] = mapped_column(String(10))
+    call_to_action: Mapped[str] = mapped_column(String(80))
+    website: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    additional_claims: Mapped[list[str]] = mapped_column(JSON, default=list)
+    duration_seconds: Mapped[int] = mapped_column(Integer)
+    video_format: Mapped[str] = mapped_column(String(8))
+    creative_style: Mapped[str] = mapped_column(String(40))
+    facts_sha256: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[str] = mapped_column(String(40), default=utc_now_iso)
+
+
+class LLMCall(Base):
+    """Audit record of one structured inference request (validated result only, no raw text)."""
+
+    __tablename__ = "llm_calls"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    campaign_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    agent_id: Mapped[str | None] = mapped_column(ForeignKey("agents.id"), nullable=True)
+    purpose: Mapped[str] = mapped_column(String(64))
+    model: Mapped[str] = mapped_column(String(64))
+    prompt_sha256: Mapped[str] = mapped_column(String(64))
+    schema_name: Mapped[str] = mapped_column(String(64))
+    outcome: Mapped[str] = mapped_column(String(32))  # success|invalid_output|timeout|...
+    attempts: Mapped[int] = mapped_column(Integer)
+    duration_ms: Mapped[int] = mapped_column(Integer)
+    validation_errors: Mapped[list[str]] = mapped_column(JSON, default=list)
+    result: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    fallback_used: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[str] = mapped_column(String(40), default=utc_now_iso)
+
+
+class DiscoveryRun(Base):
+    """Every discovery query with every candidate considered and why."""
+
+    __tablename__ = "discovery_runs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    campaign_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    purpose: Mapped[str] = mapped_column(String(20))  # plan | preview
+    role: Mapped[str] = mapped_column(String(20))  # producer | verifier
+    requested_by: Mapped[str] = mapped_column(String(64))
+    criteria: Mapped[dict] = mapped_column(JSON)
+    weights: Mapped[dict] = mapped_column(JSON)
+    candidates: Mapped[list[dict]] = mapped_column(JSON)
+    selected_agent_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    created_at: Mapped[str] = mapped_column(String(40), default=utc_now_iso)
+
+
+class CampaignPlan(Base):
+    __tablename__ = "campaign_plans"
+    __table_args__ = (UniqueConstraint("campaign_id", "plan_version"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    campaign_id: Mapped[str] = mapped_column(ForeignKey("campaigns.id"), index=True)
+    plan_version: Mapped[int] = mapped_column(Integer)
+    is_current: Mapped[bool] = mapped_column(Boolean, default=True)
+    planner_id: Mapped[str] = mapped_column(ForeignKey("agents.id"))
+    strategy_source: Mapped[str] = mapped_column(String(32))  # llm | template_fallback
+    fallback_reason: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    llm_call_id: Mapped[str | None] = mapped_column(ForeignKey("llm_calls.id"), nullable=True)
+    producer_id: Mapped[str | None] = mapped_column(ForeignKey("agents.id"), nullable=True)
+    verifier_id: Mapped[str | None] = mapped_column(ForeignKey("agents.id"), nullable=True)
+    producer_discovery_id: Mapped[str] = mapped_column(ForeignKey("discovery_runs.id"))
+    verifier_discovery_id: Mapped[str | None] = mapped_column(
+        ForeignKey("discovery_runs.id"), nullable=True
+    )
+    plan: Mapped[dict] = mapped_column(JSON)
+    explanation: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[str] = mapped_column(String(40), default=utc_now_iso)
+
+
+class Verification(Base):
+    """SENTINEL verdicts (written from Phase 4). Discovery reads these as verified history."""
+
+    __tablename__ = "verifications"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    campaign_id: Mapped[str] = mapped_column(String(36), index=True)
+    artifact_ref: Mapped[str] = mapped_column(String(100))
+    producer_id: Mapped[str] = mapped_column(ForeignKey("agents.id"), index=True)
+    verifier_id: Mapped[str] = mapped_column(ForeignKey("agents.id"))
+    verdict: Mapped[str] = mapped_column(String(16))  # pass | fail | needs_review
+    findings: Mapped[list[dict]] = mapped_column(JSON, default=list)
+    created_at: Mapped[str] = mapped_column(String(40), default=utc_now_iso)

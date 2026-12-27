@@ -8,7 +8,7 @@ green tests and a local commit. Budget revised from 24 h to 17 h on 2026-12-27 (
 |---|---|---|---|---|
 | 0 | Planning docs | — | 1.0 h | ✅ done |
 | 1 | Backend skeleton, DB, registry + keys, identity, policy, message bus, event ledger | 0 | 1.5 h | ✅ done |
-| 2 | Facts module, Ollama client, ATLAS planning, discovery | 1 | 1.5 h | mandatory |
+| 2 | Facts module, Ollama client, ATLAS planning, discovery, LUMEN/ORBIT, registry sync | 1 | 1.5 h | ✅ done |
 | 3 | Renderer (FFmpeg, 720x1280 default) + NOVA storyboard → MP4 | 1, 2 (facts) | 2.0 h | mandatory |
 | 4 | SENTINEL fact/media/OCR checks + reputation ledger | 1, 3 | 2.0 h | mandatory |
 | 5 | Orchestrator state machine, SSE, cancel, approval gate | 2, 3, 4 | 1.5 h | mandatory |
@@ -48,9 +48,11 @@ Tests: render a 3-scene fixture, ffprobe asserts codec/res/duration/audio; text 
 cancel kills process.
 
 ### 4 — SENTINEL & reputation
-Build: checks F1–F4, M1–M3, O1 (OCR, three-way verdict pass/fail/needs_review); `verifications` rows; `reputation.apply` with evidence guard; auto-suspend.
+Build: checks F1–F4, M1–M3, O1 (tesseract 5.3.4 OCR on extracted frames, three-way verdict pass/fail/needs_review); `verifications` rows; `reputation.apply` with evidence guard; auto-suspend.
 Acceptance: correct video PASS; video with wrong discount FAIL with expected/found evidence.
 Tests: each check positive/negative; apply() without evidence raises; recompute == cache; suspension at < 20.
+Required OCR tests: correct discount recognised; incorrect discount detected; incorrect price
+detected; low-confidence OCR → needs_review; missing required advertising information → fail.
 
 ### 5 — Orchestration
 Build: bus acceptance pipeline, campaign state machine, retry with re-discovery, SSE with resume,

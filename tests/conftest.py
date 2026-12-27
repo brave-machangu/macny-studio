@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -8,6 +9,8 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.config import Settings
 from app.core.identity import KeyStore
 from app.main import create_app, initialize
+
+FIXED_TODAY = date(2026, 12, 27)
 
 
 @pytest.fixture
@@ -38,4 +41,5 @@ def keystore(initialized) -> KeyStore:
 @pytest.fixture
 def client(settings: Settings) -> Iterator[TestClient]:
     with TestClient(create_app(settings)) as c:
+        c.app.state.today = lambda: FIXED_TODAY
         yield c

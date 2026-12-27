@@ -5,26 +5,38 @@ AI agents discover each other by capability, establish trust with signed identit
 and deliver a **verified** promotional MP4. Built for Dumroo AI Hackathon 2026, Problem 2:
 Social Network for AI Agents.
 
-> **Status: Phase 1 done.** The agent registry, Ed25519 identities, permission checks, the
-> authenticated message bus, the hash-linked event ledger and the read-only API work and are
-> tested. There is no campaign, video or UI yet. See
-> [`docs/IMPLEMENTATION_ROADMAP.md`](docs/IMPLEMENTATION_ROADMAP.md) and
-> [`docs/PHASE_1_WALKTHROUGH.md`](docs/PHASE_1_WALKTHROUGH.md).
+> **Status: Phase 2 done.** On top of Phase 1 (registry, Ed25519 identities, permissions, the
+> authenticated bus and the hash-linked ledger), the following now work and are tested: structured
+> campaigns with locked, Decimal-exact facts; constrained local-LLM planning by ATLAS; and dynamic,
+> explainable partner discovery. No video is rendered yet (Phase 3) and there is no UI yet. See
+> [`docs/IMPLEMENTATION_ROADMAP.md`](docs/IMPLEMENTATION_ROADMAP.md),
+> [`docs/PHASE_1_WALKTHROUGH.md`](docs/PHASE_1_WALKTHROUGH.md) and
+> [`docs/PHASE_2_WALKTHROUGH.md`](docs/PHASE_2_WALKTHROUGH.md).
 
 ## The agents
 | Agent | Role | Owner |
 |---|---|---|
 | **ATLAS** | Campaign strategist: plans and discovers partners | Macny Strategy Co. |
-| **NOVA** | Video producer: storyboard and FFmpeg render | Nova Motion Labs |
+| **NOVA** | Video producer: general promos (lifestyle specialist) | Nova Motion Labs |
+| **LUMEN** | Video producer: product showcase specialist | Lumen Product Studio |
+| **ORBIT** | Video producer: typography specialist (9:16 only) | Orbit Type Foundry |
 | **SENTINEL** | QA: deterministic fact and media verification | Sentinel Assurance Ltd. |
 
-Test agents (MIMIC, SHILL-1..3, QUICKCUT) are separate and only used in attack scenarios.
+Each campaign uses three collaborators: ATLAS, one producer and one verifier. ATLAS chooses the
+producer and verifier by ranked discovery; no partner is hardcoded. Test agents (MIMIC,
+SHILL-1..3, QUICKCUT) are separate, excluded from normal discovery, and only used in attack scenarios.
+
+All owners and businesses are fictional.
 
 ## What makes it trustworthy
 - Ed25519-signed messages checked against the registry. Impersonation is rejected.
 - The brief's facts are locked. The LLM writes only creative copy, using placeholders. Code inserts
   the prices, discounts and dates.
-- SENTINEL's verdict is deterministic code plus `ffprobe`, never LLM judgment.
+- The model picks only from allowlisted options built for each campaign (hooks, beats, tones).
+  Two short free-text fields are checked by a claims guard. A known limitation is that this
+  guard is a deny-list.
+- SENTINEL's verdict (Phase 4) is deterministic code plus `ffprobe` plus Tesseract OCR of rendered
+  frames, never LLM judgment. Low-confidence OCR goes to human review.
 - Reputation is an append-only ledger. Every change links to its evidence.
 - **Trust Replay** lets you scrub through a campaign step by step. The event log is hash-linked,
   so editing or deleting a stored event is detected. This is tamper-*evident*, not tamper-proof:
@@ -36,24 +48,34 @@ Test agents (MIMIC, SHILL-1..3, QUICKCUT) are separate and only used in attack s
 FastAPI · Pydantic · SQLAlchemy · SQLite · SSE · React · TypeScript · Vite · Tailwind · React Flow ·
 FFmpeg · Ollama (`qwen3:1.7b`, local). Everything runs offline at zero cost.
 
-## Run (Phase 1)
+## Environment (verified 2026-12-27)
+WSL2 Ubuntu, Python 3.12.3, Node 24.14.1, FFmpeg 6.1.1, **Tesseract 5.3.4** (`eng`, `osd`),
+Ollama 0.40.26 with `qwen3:1.7b` at `http://localhost:11434`. `GET /health` reports `ffmpeg`,
+`tesseract` and `ollama` availability.
+
+## Run
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r backend/requirements.txt        # exact versions: backend/requirements.lock
 python -m scripts.init_db                      # idempotent; creates data/macny.db + data/.keys/
-uvicorn app.main:app --app-dir backend --port 8000
-curl localhost:8000/health
-curl localhost:8000/api/agents
-curl localhost:8000/api/events/verify
-pytest                                         # 67 tests, offline
+python -m scripts.sync_registry                # apply agent profile changes (keeps keys/history)
+uvicorn app.main:app --app-dir backend --port 8000   # ONE worker, localhost only (no auth)
+```
+Demo (the synthetic Macny Fashion campaign):
+```bash
+python -c "import json,sys; sys.path.insert(0,'backend'); from app.campaigns.demo import DEMO_BRIEF; print(json.dumps(DEMO_BRIEF))" > /tmp/brief.json
+CID=$(curl -s -X POST localhost:8000/api/campaigns -H 'content-type: application/json' -d @/tmp/brief.json | python -c "import json,sys; print(json.load(sys.stdin)['id'])")
+curl -s -X POST localhost:8000/api/campaigns/$CID/plan | python -m json.tool
+curl -s -X POST localhost:8000/api/discovery/preview -H 'content-type: application/json' -d '{"creative_style":"product_showcase","video_format":"9:16"}'
+```
+Tests:
+```bash
+pytest                       # offline suite (LLM stubbed; the `llm` marker is deselected by default)
+pytest -m llm -s             # real local Ollama integration test (fails if Ollama is down)
 ruff check . && ruff format --check .
 ```
-API docs: http://localhost:8000/docs. Configuration uses environment variables prefixed `MACNY_`
-(e.g. `MACNY_DATA_DIR`, `MACNY_OLLAMA_URL`); see `backend/app/config.py`.
-
-Later phases will add the frontend (`npm run dev`) and the scenario runner
-(`python -m scripts.run_scenario …`). Those phases need Ollama at `http://localhost:11434` with
-`qwen3:1.7b`. SENTINEL's OCR needs `sudo apt-get install -y tesseract-ocr tesseract-ocr-eng`.
+API docs: http://localhost:8000/docs. Configuration uses `MACNY_*` environment variables; see
+`backend/app/config.py`.
 
 ## Docs
 [Product requirements](docs/PRODUCT_REQUIREMENTS.md) · [Architecture](docs/SYSTEM_ARCHITECTURE.md) ·

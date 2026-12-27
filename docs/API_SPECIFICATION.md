@@ -7,6 +7,31 @@ No auth for the MVP (local demo); the operator is the only human user. OpenAPI a
 (returns `{items, next_after_seq}`), `GET /api/events/verify`. Note: `/health` is at the root,
 not under `/api`.
 
+**Implemented in Phase 2:**
+| Method | Path | Result |
+|---|---|---|
+| POST | `/api/campaigns` | 201 `CampaignOut`. Created as `submitted` with facts **locked**. 422 on invalid facts |
+| GET | `/api/campaigns` · `/api/campaigns/{id}` | `CampaignOut` (canonical facts, formatted placeholders, approved claims, sha256, integrity_ok) |
+| PATCH | `/api/campaigns/{id}` | Always 409 `facts_locked`; the refusal is committed to the ledger |
+| POST | `/api/campaigns/{id}/versions` | `{changes: {...}}` → 201 new campaign (version+1, `parent_campaign_id`), revalidated |
+| POST | `/api/campaigns/{id}/plan` | 201 `PlanOut`: ATLAS strategy + scenes + discovery + selection. No rendering. 409 if state does not allow planning |
+| GET | `/api/campaigns/{id}/plan` | Current plan, or 404 |
+| POST | `/api/discovery/preview` | `{role, creative_style?, video_format?, include_test_agents?, min_reputation?}` → ranked candidates with factors, weighted scores and rejection reasons (the query is audited; nothing is assigned) |
+
+Campaign states (Phase 2): `submitted → planning → planned | planning_failed`; `planned` and
+`planning_failed` may be re-planned (new `plan_version`, previous plan superseded).
+
+Validation rules for `CampaignCreate` (all money is `Decimal`; ROUND_HALF_UP to 0.01):
+`0 < discount_percent < 100` (≤ 2 dp); prices > 0 (≤ 2 dp); `sale_price` computed if omitted,
+and must equal `original × (100 − d)/100` exactly if supplied; a sale price without a discount
+or original price is rejected; `end_date ≥ start_date`; campaign ≤ 90 days; `start_date` not in the
+past; `video_format ∈ {9:16, 16:9}`; `duration_seconds ∈ {15, 20, 30}`;
+`creative_style ∈ {lifestyle, product_showcase, bold_typography}`; currency ∈ {USD, EUR, GBP,
+ZAR, ZWG}; brand colours `#RRGGBB` (1–4); website must end in `.example`, `.test` or `.invalid`;
+the CTA and additional claims are rejected for free offers, guarantees, superlatives, false
+urgency, scope expansion, raw numbers or percentages, or a weekday outside the campaign dates;
+unknown fields are rejected.
+
 ## Agents
 | Method | Path | Purpose |
 |---|---|---|
@@ -21,7 +46,7 @@ not under `/api`.
 ## Campaigns
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/campaigns` | Body: `BriefIn` (below) → `{id, status}`; starts orchestration |
+| POST | `/campaigns` | Body: `CampaignCreate` (see the Phase 2 rules above; the shape below is the original plan) |
 | GET | `/campaigns` · `/campaigns/{id}` | List / detail (facts, tasks, artifacts, verdicts) |
 | POST | `/campaigns/{id}/cancel` | `{reason}` → 202; state CANCELLED within 5 s |
 | POST | `/campaigns/{id}/approval` | `{decision: approve|reject, note}` human gate |
