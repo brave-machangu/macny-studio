@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 
 from pydantic import ValidationError
-from sqlalchemy import event, inspect, select
+from sqlalchemy import event, inspect, select, update
 from sqlalchemy.orm import Session
 
 from app.campaigns.schemas import CampaignCreate
@@ -13,19 +13,39 @@ from app.core.facts import CampaignFacts
 from app.models import Campaign
 
 FACT_COLUMNS = (
-    "business_name", "location", "product", "objective", "target_audience", "brand_colors",
-    "currency", "original_price", "discount_percent", "sale_price", "start_date", "end_date",
-    "call_to_action", "website", "additional_claims", "duration_seconds", "video_format",
-    "creative_style", "facts_sha256",
-)  # fmt: skip
+    "business_name",
+    "location",
+    "product",
+    "objective",
+    "target_audience",
+    "brand_colors",
+    "currency",
+    "original_price",
+    "discount_percent",
+    "sale_price",
+    "start_date",
+    "end_date",
+    "call_to_action",
+    "website",
+    "additional_claims",
+    "duration_seconds",
+    "video_format",
+    "creative_style",
+    "facts_sha256",
+)
 
-# Allowed status transitions in Phase 2 (later phases extend this table).
+# Allowed status transitions (later phases extend this table).
 TRANSITIONS: dict[str, set[str]] = {
-    "submitted": {"planning"},
-    "planning": {"planned", "planning_failed"},
-    "planned": {"planning"},
-    "planning_failed": {"planning"},
+    "submitted": {"planning", "cancelled"},
+    "planning": {"planned", "planning_failed", "cancelled"},
+    "planned": {"planning", "rendering", "cancelled"},
+    "planning_failed": {"planning", "cancelled"},
+    "rendering": {"awaiting_verification", "render_failed", "cancelled"},
+    "render_failed": {"rendering", "planning", "cancelled"},
+    "awaiting_verification": {"cancelled"},
+    "cancelled": set(),
 }
+CANCELLABLE = {s for s, nxt in TRANSITIONS.items() if "cancelled" in nxt}
 
 
 class CampaignError(Exception):
@@ -214,6 +234,36 @@ def transition(session: Session, campaign: Campaign, new_status: str, actor: str
         evidence_refs=[f"campaign:{campaign.id}"],
         campaign_id=campaign.id,
     )
+
+
+def transition_if(
+    session: Session, campaign_id: str, expected: str, new_status: str, actor: str
+) -> bool:
+    """Atomic compare-and-set status change for background workers.
+
+    Reads nothing from the identity map: the UPDATE only applies if the stored status is still
+    ``expected``, so an operator's concurrent cancel can never be overwritten.
+    """
+    if new_status not in TRANSITIONS.get(expected, set()):
+        raise CampaignError("illegal_transition", f"Cannot move from {expected} to {new_status}")
+    result = session.execute(
+        update(Campaign)
+        .where(Campaign.id == campaign_id, Campaign.status == expected)
+        .values(status=new_status)
+        .execution_options(synchronize_session="fetch")
+    )
+    if result.rowcount != 1:
+        return False
+    eventlog.append(
+        session,
+        actor=actor,
+        action="campaign.status_changed",
+        outcome="success",
+        explanation=f"Campaign status {expected} → {new_status}.",
+        evidence_refs=[f"campaign:{campaign_id}"],
+        campaign_id=campaign_id,
+    )
+    return True
 
 
 def list_campaigns(session: Session) -> list[Campaign]:

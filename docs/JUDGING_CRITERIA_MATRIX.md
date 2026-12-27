@@ -5,9 +5,9 @@
 |---|---|---|---|
 | R1 Agent profiles (capabilities, owners, permissions) | ✅ `agents` table, `GET /api/agents/{id}`, explicit `scripts.sync_registry` (keeps identity) | ✅ `test_api.py`, `test_registry.py`, `test_registry_sync.py` | Open NOVA/LUMEN/ORBIT profiles: scopes, specialties, fingerprints |
 | R2 Autonomous discovery | ✅ `core/discovery.py`: filters + weighted ranking, every candidate stored in `discovery_runs`; ATLAS selects by rank | ✅ `test_discovery.py` (style, format, availability, tie-break, owner conflict, verified performance), `test_atlas.py::test_atlas_and_discovery_code_do_not_name_partners` | `POST /api/discovery/preview` for each style → NOVA / LUMEN / ORBIT; toggle availability → selection changes |
-| R3 Three agents, one real task | ✅ (planning half) campaign facts + ATLAS plan with real local LLM; ⏳ rendering and verification (Phases 3–5) | ✅ `test_campaigns.py`, `test_atlas.py`, `test_ollama_integration.py` (`-m llm`) | Submit Macny Fashion brief, show plan + explanation; later play MP4 |
+| R3 Three agents, one real task | ✅ planning (ATLAS, real local LLM) + ✅ production (discovery-selected NOVA/LUMEN/ORBIT render a real MP4, signed offer/accept/submit) · ⏳ SENTINEL verdict (Phase 4) | ✅ `test_atlas.py`, `test_production_api.py`, `test_render_ffmpeg.py`, `test_ocr_smoke.py` | Submit brief → plan → render → play MP4 marked *pending verification* |
 | R4 Reputation up & down | Evidence-backed ledger, rule table | `test_reputation.py` (evidence guard, recompute, suspension) | Ledger "Why?" links after S3: QUICKCUT −15, NOVA +6 |
-| R5 Oversight, visibility, cancel | SSE feed, Cancel, suspend, human approval gate | `test_cancel.py`, `test_approval.py`, `test_sse_resume.py` | Cancel a running render live; suspend an agent and rerun discovery |
+| R5 Oversight, visibility, cancel | ✅ Cancel kills FFmpeg process group, nothing released; restart recovery; ledger of decisions · ⏳ SSE, approval gate | ✅ `test_cancel_stops_render_and_releases_nothing`, `test_restart_reconciles_interrupted_jobs_and_orphan_files` · ⏳ `test_approval.py`, `test_sse_resume.py` | Cancel a running render live; suspend an agent and rerun discovery |
 | R6a Impersonation | Ed25519 envelopes, nonce, homoglyph handle rule | `tests/adversarial/test_s1_impersonation.py` | Attack lab S1 → 3 incidents, MIMIC 50→25 |
 | R6b Fake reviews | Review validity rules, burst detection, weighting | `test_s2_fake_reviews.py` | S2 → 5 rejections, ranking unchanged |
 | R6c Bad work | SENTINEL F1–F4/M1–M3, re-discovery | `test_s3_bad_work.py` | S3 → FAIL evidence (expected 20 %, found 30 %), retry with NOVA passes |
@@ -36,3 +36,13 @@
 - Real Macny Fashion plan: strategy from the LLM in 2.3 s warm (12.1 s cold), producer NOVA
   0.7250 vs LUMEN/ORBIT 0.5850, verifier SENTINEL. Facts in the scenes: 30% OFF, Now $35 (was $50),
   8–10 January 2027.
+
+## Phase 3 evidence (2026-12-27)
+- Real MP4s via the API, producer chosen by discovery from style alone: lifestyle → NOVA
+  (`nova_evening`), product_showcase → LUMEN (`lumen_type_card`, labelled fallback: no approved
+  photo), bold_typography → ORBIT (`orbit_brand_burst`). 720x1280, 15.0 s, 30 fps, H.264 yuv420p,
+  faststart, all `pending_verification`.
+- OCR smoke (Tesseract 5.3.4, real frames): 24/24 required facts, minimum confidence 81.6; wrong
+  prices and discounts are not reported as found.
+- Engineering trade-offs: `ARCHITECTURE_DECISIONS.md` (15 ADRs); measurements:
+  `PERFORMANCE_REPORT.md`.

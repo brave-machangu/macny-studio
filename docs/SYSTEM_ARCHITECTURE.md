@@ -16,7 +16,7 @@
    │   └── test agents: MIMIC, SHILL-1..3, QUICKCUT (adversarial only)
    │ core/: identity, policy, discovery, reputation, eventlog (hash chain)
    │ llm/: Ollama client (qwen3:1.7b, think=false, JSON schema)
-   │ renderer/: storyboard → ffmpeg drawtext/xfade → MP4 ; ffprobe
+   │ app/render/: storyboard → ffmpeg drawtext/xfade → MP4 ; ffprobe
    └── SQLite (SQLAlchemy)   files: data/output/{campaign}/*.mp4, data/.keys/
 ```
 
@@ -31,9 +31,9 @@
 | `core/facts.py` | Normalise brief into `CampaignFacts`; extract & compare claims (%, $, dates) | Yes |
 | `llm/ollama.py` | `generate(schema, prompt) → validated Pydantic model`, 2 retries, logs latency + prompt hash | No (creative) |
 | `agents/atlas.py` | Creative angle/audience via LLM; discovery; task offers; coordination | Mixed |
-| `agents/nova.py` | Storyboard via LLM, **facts injected by code**; template choice; render | Mixed |
+| `producers/nova.py` (+ `lumen.py`, `orbit.py`) | Studio code: template, palette, layout and motion decisions from the validated plan; **facts injected by code; no LLM text rendered** | Yes |
 | `agents/sentinel.py` | Fact checks, claim policy (no "guaranteed", "free" unless in brief…), ffprobe checks, **OCR of rendered frames (tesseract)**, verdict pass / fail / needs_review | Yes (LLM optional for tone notes only) |
-| `renderer/` | Pure function `render(storyboard, facts, out_path) → RenderResult(sha256, duration…)` | Yes |
+| `backend/app/render/` (planned as top-level `renderer/`) | `engine.render(storyboard, …)` → MP4 + timings; studios in `producers/`, jobs in `production/` | Yes |
 | `orchestrator.py` | Campaign state machine, cancellation, human approval gate | Yes |
 
 ## 3. Campaign state machine

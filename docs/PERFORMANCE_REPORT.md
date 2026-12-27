@@ -1,0 +1,89 @@
+# Performance Report (Phase 3)
+
+**Status:** measured 2026-12-27 on one development laptop. These numbers are **indicative, not
+guarantees**. Most samples are small (n = 2–6), so p95 equals the maximum and is marked
+unreliable where n < 20. Re-run with `python -m scripts.benchmark`.
+
+## Method
+- `scripts/benchmark.py` creates a **throwaway data directory** (`/tmp/macny-bench-*`, deleted
+  afterwards) with its own SQLite database, keys and artifacts. It refuses to run against
+  `data/`, so real campaign history and future reputation records are never touched.
+- Durations use the monotonic clock (`time.perf_counter`, `core/timing.py`). The production
+  code records stage timings in the plan (`timings_ms`) and in the manifest
+  (`render.stages_ms`), so every real artifact carries its own measurements.
+- Statistics: median, nearest-rank p95, max, failure rate. "Cold" means the first call after
+  `keep_alive: 0` unloads the model (LLM), or the first call in a fresh process (bus, discovery).
+- Raw results: `data/benchmarks/benchmark-20261227T161038Z.json` (gitignored).
+
+**Hardware:** Intel i7-1185G7 (4 cores, 8 threads), 15.5 GB RAM visible to WSL2 (Ubuntu, kernel
+6.18), NVIDIA T500 4 GB. Python 3.12.3, FFmpeg 6.1.1, Tesseract 5.3.4, Ollama with qwen3:1.7b.
+**Hardware encoders (tested, all unavailable):**
+- `h264_nvenc`: "No capable devices found" (the T500 has no NVENC).
+- `h264_qsv`: "Error creating a MFX session: -9".
+- `h264_vaapi`: "No VA display found … Device creation failed: -22".
+
+Rendering therefore uses libx264 on the CPU (preset medium, CRF 20, 4 threads).
+
+## Results
+| Operation | n | Cold | Median | p95 | Max | Failures |
+|---|---|---|---|---|---|---|
+| Message sign (Ed25519 envelope) | 199 | 0.7 ms | 0.4 ms | 0.6 ms | 2.2 ms | 0 |
+| Message verify + store + ledger + commit | 199 | 7.8 ms | 5.4 ms | 9.3 ms | 12.4 ms | 0 |
+| Discovery (10 agents, persisted run + event) | 199 | 10.5 ms | 6.5 ms | 8.6 ms | 43.3 ms | 0 |
+| LLM strategy inference (qwen3:1.7b) | 5 warm | 9.6 s | 3.6 s | 4.1 s* | 4.1 s | 0 of 6 fell back |
+| Campaign planning (LLM + scenes + 2 discoveries) | 5 warm | 9.7 s | 3.7 s | 4.2 s* | 4.2 s | 0 |
+| Render 720x1280, 15 s: NOVA | 2 | — | 13.2 s | — | 14.0 s | 0 |
+| Render 720x1280, 15 s: LUMEN | 2 | — | 15.5 s | — | 15.5 s | 0 |
+| Render 720x1280, 15 s: ORBIT | 2 | — | 6.0 s | — | 6.5 s | 0 |
+| Render pipeline stages (all 6) | 6 | — | handshake 22 ms · decisions 2 ms · encode 13.2 s · ffprobe/faststart validation 79 ms | | | 0 |
+| Frame extraction (6 stable frames) | 6 | — | 0.93 s | 1.25 s* | 1.25 s | 0 |
+| OCR of one artifact (6 frames × 4 variants + region crops) | 6 | — | 13.2 s | 17.0 s* | 17.0 s | 0 |
+| Campaign end to end (create → plan → render → awaiting verification) | 6 | — | 18.1 s | 24.0 s* | 24.0 s | 0 |
+| Cancellation (POST returns after FFmpeg stopped + cleanup) | 3 | — | 0.60 s | — | 0.60 s | 0 |
+
+\* p95 from fewer than 20 samples is effectively the maximum.
+
+**Render-time variance is large.** A separate direct run minutes later (no API, model idle)
+gave NOVA 7.2 s, LUMEN 11.4 s and ORBIT 3.7 s for the same 720p boards. The demo renders
+earlier the same day took 5.8–15.9 s. Turbo, thermal state and a resident Ollama model all
+affect this laptop, so treat ranges, not single numbers, as the result. LUMEN is slowest because
+of its gradient plus card layers; ORBIT is fastest (solid backgrounds).
+
+**1080x1920 (optional profile):**
+
+| Producer | Render | Size | Peak FFmpeg RSS | OCR facts recovered |
+|---|---|---|---|---|
+| NOVA | 18.4 s (16.3 s re-run) | 1.32 MB | 711 MB | 8/8 |
+| LUMEN | 21.1 s (21.1 s) | 1.03 MB | 721 MB | 7/8 (struck "$50" missed) |
+| ORBIT | 8.6 s (7.3 s) | 0.64 MB | 664 MB | 7/8 ("Shop this Friday" missed) |
+
+**Peak FFmpeg memory at 720p:** 359–402 MB (direct `/usr/bin/time` measurement, n = 3). The
+720p RSS field in the benchmark JSON (≈ 47 MB) is **invalid**: the pipeline's later
+`ffmpeg -version` call overwrote the wrapper's log. The wrapper now measures encodes only.
+
+**OCR readability (720p, Tesseract):** 8/8 required facts in all 6 benchmark artifacts and in the
+3 demo artifacts. Minimum confidence: NOVA 85.5, LUMEN 81.6, ORBIT 90.1. Wrong values (40%, $45,
+$30, other dates) are not reported as found (`test_ocr_smoke.py`).
+
+**Output size:** 0.45–0.85 MB per 15 s 720p video; about 15 KB per manifest.
+
+## Recommended settings
+- **720x1280, libx264 preset medium, CRF 20, 4 threads, concurrency 1** (current defaults).
+  Renders take 4–16 s, use about 0.4 GB, and give the best OCR results.
+- 1080x1920 is viable as an **optional export** (7–21 s, about 0.7 GB). It is not the default:
+  OCR recovered 7/8 facts on two producers, and it doubles memory.
+- Keep rendering serial. One encode already uses most of the 4 physical cores, and parallel
+  renders would compete with OCR and Ollama.
+
+## Where the time goes (one campaign ≈ 18 s median)
+Planning is about 3.7 s (almost all LLM), rendering 6–16 s (almost all x264 encode).
+Signing, verification, discovery and ledger writes add up to well under 100 ms. Phase 4 OCR
+verification will add about 13–17 s per artifact; the obvious optimisation is fewer variants
+per frame once per-producer reliability is known.
+
+## Limitations
+- One machine, one day, small n. There is no load test: the system is single-user and
+  single-worker by design (ADR-001/002/012).
+- The LLM cold start was measured once. The model was already on disk, so download time is
+  not included.
+- Wall-clock results depend on CPU turbo and thermal state under WSL2.

@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "notes": "Approved local creative assets. Only add files you own or are licensed to use. Fields: id, kind (product_image), path (relative to assets/), business, product, license, source, sha256, width, height.",
+  "assets": []
+}

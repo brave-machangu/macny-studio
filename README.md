@@ -5,13 +5,16 @@ AI agents discover each other by capability, establish trust with signed identit
 and deliver a **verified** promotional MP4. Built for Dumroo AI Hackathon 2026, Problem 2:
 Social Network for AI Agents.
 
-> **Status: Phase 2 done.** On top of Phase 1 (registry, Ed25519 identities, permissions, the
-> authenticated bus and the hash-linked ledger), the following now work and are tested: structured
-> campaigns with locked, Decimal-exact facts; constrained local-LLM planning by ATLAS; and dynamic,
-> explainable partner discovery. No video is rendered yet (Phase 3) and there is no UI yet. See
-> [`docs/IMPLEMENTATION_ROADMAP.md`](docs/IMPLEMENTATION_ROADMAP.md),
-> [`docs/PHASE_1_WALKTHROUGH.md`](docs/PHASE_1_WALKTHROUGH.md) and
-> [`docs/PHASE_2_WALKTHROUGH.md`](docs/PHASE_2_WALKTHROUGH.md).
+> **Status: Phase 3 done.** Building on Phases 1–2 (signed identities, permissions, the
+> authenticated bus, the hash-linked ledger, locked campaign facts, constrained local-LLM
+> planning and dynamic discovery), the system now produces **real MP4s**. The producer that
+> discovery selects (NOVA lifestyle, LUMEN product showcase, or ORBIT kinetic typography)
+> accepts a signed offer, records its creative decisions, renders with FFmpeg and submits a
+> hashed artifact plus manifest to the verifier over the signed bus. Artifacts stay
+> **pending verification**: SENTINEL's verdict and reputation are Phase 4, and there is no UI
+> yet. See [`docs/PHASE_3_WALKTHROUGH.md`](docs/PHASE_3_WALKTHROUGH.md),
+> [`docs/ARCHITECTURE_DECISIONS.md`](docs/ARCHITECTURE_DECISIONS.md) and
+> [`docs/PERFORMANCE_REPORT.md`](docs/PERFORMANCE_REPORT.md).
 
 ## The agents
 | Agent | Role | Owner |
@@ -51,7 +54,7 @@ FFmpeg · Ollama (`qwen3:1.7b`, local). Everything runs offline at zero cost.
 ## Environment (verified 2026-12-27)
 WSL2 Ubuntu, Python 3.12.3, Node 24.14.1, FFmpeg 6.1.1, **Tesseract 5.3.4** (`eng`, `osd`),
 Ollama 0.40.26 with `qwen3:1.7b` at `http://localhost:11434`. `GET /health` reports `ffmpeg`,
-`tesseract` and `ollama` availability.
+`tesseract` and `ollama` availability. Rendering is CPU-only (libx264): NVENC, QSV and VAAPI were tested and are unavailable on this machine.
 
 ## Run
 ```bash
@@ -67,10 +70,17 @@ python -c "import json,sys; sys.path.insert(0,'backend'); from app.campaigns.dem
 CID=$(curl -s -X POST localhost:8000/api/campaigns -H 'content-type: application/json' -d @/tmp/brief.json | python -c "import json,sys; print(json.load(sys.stdin)['id'])")
 curl -s -X POST localhost:8000/api/campaigns/$CID/plan | python -m json.tool
 curl -s -X POST localhost:8000/api/discovery/preview -H 'content-type: application/json' -d '{"creative_style":"product_showcase","video_format":"9:16"}'
+JOB=$(curl -s -X POST localhost:8000/api/campaigns/$CID/render | python -c "import json,sys; print(json.load(sys.stdin)['id'])")
+curl -s localhost:8000/api/render-jobs/$JOB          # poll until completed; then:
+curl -s localhost:8000/api/campaigns/$CID/artifacts  # pending_verification
+python -m scripts.render_demo   # three campaigns (lifestyle / product_showcase / bold_typography)
+python -m scripts.ocr_smoke     # Tesseract check of the demo artifacts
+python -m scripts.benchmark     # isolated benchmark (temp data dir)
 ```
+Rendered files live in `data/artifacts/<campaign>/<artifact>.mp4` (gitignored, never committed).
 Tests:
 ```bash
-pytest                       # offline suite (LLM stubbed; the `llm` marker is deselected by default)
+pytest                       # offline suite, incl. real FFmpeg renders and Tesseract OCR (~2.5 min)
 pytest -m llm -s             # real local Ollama integration test (fails if Ollama is down)
 ruff check . && ruff format --check .
 ```
@@ -82,7 +92,9 @@ API docs: http://localhost:8000/docs. Configuration uses `MACNY_*` environment v
 [Agent protocol](docs/AGENT_PROTOCOL.md) · [Trust & reputation](docs/TRUST_AND_REPUTATION.md) ·
 [Security tests](docs/SECURITY_TEST_PLAN.md) · [Database](docs/DATABASE_DESIGN.md) ·
 [API](docs/API_SPECIFICATION.md) · [Roadmap](docs/IMPLEMENTATION_ROADMAP.md) ·
-[Judging matrix](docs/JUDGING_CRITERIA_MATRIX.md) · [AI log](docs/AI_LOG.md)
+[Judging matrix](docs/JUDGING_CRITERIA_MATRIX.md) · [AI log](docs/AI_LOG.md) ·
+[Architecture decisions](docs/ARCHITECTURE_DECISIONS.md) · [Performance](docs/PERFORMANCE_REPORT.md) ·
+[Phase 3 walkthrough](docs/PHASE_3_WALKTHROUGH.md)
 
 ## Safety
 Synthetic businesses only (`.example` domains). No real transactions, no posting, no outbound

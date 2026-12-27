@@ -34,6 +34,7 @@ from app.core.storyline import (
     required_beats,
     validate_structure,
 )
+from app.core.timing import Stopwatch
 from app.llm.audit import record_llm_call
 from app.llm.client import OllamaClient
 from app.models import Agent, Campaign, CampaignPlan
@@ -152,6 +153,7 @@ class Atlas:
         facts = facts_of(campaign)
         if facts.sha256() != campaign.facts_sha256:
             raise CampaignError("facts_integrity", "Campaign facts failed integrity check", 500)
+        watch = Stopwatch()
 
         # 1. Creative strategy (LLM, constrained) — or labelled fallback.
         model_cls = strategy_model(available_hooks(facts), available_beats(facts))
@@ -162,6 +164,7 @@ class Atlas:
             validator=strategy_validator(facts),
             cancel=cancel,
         )
+        watch.lap("llm_strategy")
         fallback = not result.ok
         strategy = (
             fallback_strategy(campaign, facts) if fallback else result.value.model_dump(mode="json")
@@ -186,7 +189,9 @@ class Atlas:
             video_format=campaign.video_format,
             min_reputation=self.min_reputation,
         )
+        watch.lap("scenes_and_audit")
         producer_run = self._discover(campaign, producer_req)
+        watch.lap("discovery_producer")
         producer = producer_run.selected
         verifier_run = None
         verifier = None
@@ -199,6 +204,7 @@ class Atlas:
             )
             verifier_run = self._discover(campaign, verifier_req)
             verifier = verifier_run.selected
+            watch.lap("discovery_verifier")
 
         explanation = self._explain(strategy, fallback, producer_run, verifier_run)
         plan_doc = {
@@ -226,6 +232,7 @@ class Atlas:
                 "producer_run_id": producer_run.run_id,
                 "verifier_run_id": verifier_run.run_id if verifier_run else None,
             },
+            "timings_ms": watch.as_dict(),  # monotonic clock; informational, not a guarantee
         }
 
         version = (

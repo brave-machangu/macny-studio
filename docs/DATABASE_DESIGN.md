@@ -2,7 +2,16 @@
 
 File: `data/macny.db` (WAL mode). Initialise (idempotent): `python -m scripts.init_db`.
 Reset: delete `data/` and re-run init (new keys are generated).
-**Implemented in Phase 1:** `owners`, `agents`, `messages`, `events`. Other tables arrive in later phases.
+**Implemented in Phase 1:** `owners`, `agents`, `messages`, `events`. Phase 2 added `campaigns`
+(facts as locked columns), `llm_calls`, `discovery_runs`, `campaign_plans` and `verifications`.
+**Phase 3 added** `render_jobs` and the `artifacts` table as implemented below. The table that
+follows is the original plan; where a row and the implemented model differ, the model in
+`backend/app/models.py` is authoritative.
+
+| Phase 3 table | Columns | Notes |
+|---|---|---|
+| `render_jobs` | id, campaign_id, plan_id, producer_id, status (`queued`/`running`/`completed`/`failed`/`declined`/`cancelled`), error, artifact_id, created_at, started_at, finished_at | full audit of every attempt; interrupted jobs become `failed` at startup |
+| `artifacts` | id, campaign_id, plan_id, render_job_id, producer_id, kind, file_path, manifest_path (relative to the data dir), sha256, manifest_sha256, size_bytes, width, height, duration_seconds, fps, codec, render_ms, template_id, verification_status (default `pending_verification`), submission_message_id, manifest JSON, created_at | a row exists only for a validated, hashed, submitted file |
 IDs are UUID4 strings; timestamps UTC ISO-8601. JSON columns use SQLite `JSON`.
 
 | Table | Key columns | Notes |

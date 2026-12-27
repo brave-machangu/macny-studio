@@ -88,3 +88,57 @@ Format: date · tool/model · what was asked · what was produced · what humans
 - **Verification:** `pytest` → 183 passed; `pytest -m llm` → 1 passed; ruff clean. The real DB was
   migrated with `scripts.sync_registry`: NOVA kept the same id, key fingerprint and reputation.
   The live `/health` showed `tesseract: true`.
+
+## Phase 3: video engine, producer agents, artifacts (2026-12-27, Claude Code, Opus 5.5)
+- **What was built (AI-assisted, reviewed by running it):**
+  - FFmpeg render engine (`backend/app/render/`).
+  - NOVA, LUMEN and ORBIT studios.
+  - Signed offer/accept/submit pipeline, artifacts with SHA-256 and manifest, render manager.
+  - Cancellation, startup recovery, production API.
+  - Tesseract OCR sampling, isolated benchmark.
+  - ADRs and performance report.
+- **Decisions:**
+  - The engine lives in `backend/app/render/` rather than a top-level `renderer/`, so the
+    backend imports it without path tricks.
+  - Text is drawn only from controlled text files (`textfile=`, `expansion=none`). Studio line
+    templates may contain only placeholders plus an approved literal list, enforced by an AST test.
+  - LUMEN has no approved product image (the catalogue is empty), so it renders a typography
+    product card. This is labelled FALLBACK in the decisions, ledger and manifest, with the exact
+    asset needed. No photographic product was generated or implied.
+  - Artifacts always start as `pending_verification`; nothing in Phase 3 can mark one verified.
+- **Mistakes found by measurement and fixed:**
+  - Ubuntu font files on this system are symlinks to one *variable* font, so `drawtext` rendered
+    only the Regular instance and all weights measured identical. Fixed by using static fonts only.
+  - My first path allowlist regex permitted `[ ] ,`, which are special in filter graphs. Fixed
+    and tested.
+  - `drawbox` treats `w=0` as full width, so grow animations flashed a full-width bar on frame
+    one. Fixed with `max(1, …)`.
+  - The first OCR run recovered 21/24 facts. NOVA's serif "30%" read as "O%" and "8–10" as
+    "6-10". A strike-through made "$50" read as "$56". Text in a button and a small line tight
+    under big type were skipped. Fixes:
+    - Sans numerals in NOVA.
+    - A thinner, translucent strike; no strike on ORBIT's coloured scene.
+    - More space below big type, and a dark CTA button (white on orange was 3.68:1).
+    - Extra OCR variants (1×, ½×) and region crops.
+
+    The result was 24/24 with a minimum confidence of 81.6. All three are design changes
+    made because of measured results, not tuning to pass a test.
+  - A live cancellation test showed a race. The worker's `rollback()` was a no-op because no
+    transaction was open, so a cached row still said `rendering` and overwrote the operator's
+    `cancelled` with `render_failed`. Fixed with compare-and-set status updates and
+    `expire_all()`; tests cover it.
+  - The ffprobe wrapper assumed every input has a duration (PNG frames don't). Fixed.
+  - Restarting the server with `pkill -f` matched my own shell twice (exit 144). I moved
+    server control into a script.
+- **Hardware:** `h264_nvenc` ("No capable devices found"), `h264_qsv` (MFX session -9) and
+  `h264_vaapi` (device creation -22) all fail on this laptop, so rendering uses libx264 on the CPU.
+- **The benchmark found its own bug:** the 720p peak-RSS field (≈ 47 MB) was invalid because a
+  later `ffmpeg -version` call overwrote the wrapper's log. A direct re-measurement gave
+  359–402 MB. The wrapper now records encodes only, and the report states this.
+  The first benchmark run also crashed in its last section and lost everything, so results
+  are now saved after each section.
+- **Verification:** `pytest` → 242 passed, 0 skipped (183 before Phase 3, so 59 new; includes
+  real FFmpeg and Tesseract tests). `pytest -m llm` → 1 passed. Ruff clean. Benchmark and OCR:
+  `PERFORMANCE_REPORT.md`. Test doubles: none for FFmpeg or Tesseract. The only LLM
+  stand-in in Phase 3 tests is the real offline fallback path (Ollama unreachable), which is
+  labelled `template_fallback`.

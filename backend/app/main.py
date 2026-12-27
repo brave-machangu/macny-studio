@@ -7,12 +7,14 @@ from datetime import date
 
 from fastapi import FastAPI
 
-from app.api import agents, campaigns, discovery, events, health
+from app.api import agents, campaigns, discovery, events, health, production
 from app.config import Settings
 from app.core.identity import KeyStore
 from app.db import create_schema, make_engine, make_session_factory
 from app.errors import install_error_handlers
 from app.llm.client import LLMConfig, OllamaClient
+from app.production.manager import RenderManager
+from app.production.recovery import recover_interrupted
 from app.registry.service import init_registry
 
 log = logging.getLogger("macny")
@@ -53,7 +55,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 max_attempts=settings.llm_max_attempts,
             )
         )
+        app.state.recovery = recover_interrupted(factory, settings.data_dir)
+        app.state.render_manager = RenderManager(app.state, settings.render_max_concurrency)
         yield
+        await app.state.render_manager.shutdown()
         engine.dispose()
 
     app = FastAPI(title="MACNY Studio", version="0.1.0", lifespan=lifespan)
@@ -63,6 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(events.router)
     app.include_router(campaigns.router)
     app.include_router(discovery.router)
+    app.include_router(production.router)
     return app
 
 

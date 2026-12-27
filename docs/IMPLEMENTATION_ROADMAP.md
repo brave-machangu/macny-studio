@@ -9,7 +9,7 @@ green tests and a local commit. Budget revised from 24 h to 17 h on 2026-12-27 (
 | 0 | Planning docs | — | 1.0 h | ✅ done |
 | 1 | Backend skeleton, DB, registry + keys, identity, policy, message bus, event ledger | 0 | 1.5 h | ✅ done |
 | 2 | Facts module, Ollama client, ATLAS planning, discovery, LUMEN/ORBIT, registry sync | 1 | 1.5 h | ✅ done |
-| 3 | Renderer (FFmpeg, 720x1280 default) + NOVA storyboard → MP4 | 1, 2 (facts) | 2.0 h | mandatory |
+| 3 | FFmpeg engine + NOVA/LUMEN/ORBIT producers, signed artifacts, cancel, OCR smoke | 1, 2 (facts) | 2.0 h | ✅ done (artifacts pending SENTINEL) |
 | 4 | SENTINEL fact/media/OCR checks + reputation ledger | 1, 3 | 2.0 h | mandatory |
 | 5 | Orchestrator state machine, SSE, cancel, approval gate | 2, 3, 4 | 1.5 h | mandatory |
 | 6 | Adversarial behaviours + S1/S2/S3 + reports | 4, 5 | 1.5 h | mandatory |
@@ -39,7 +39,13 @@ Tests: price-consistency 422; claim extraction (%, $, dates, "free"); discovery 
 low rep, owner conflict, unavailable) and deterministic tie-break; LLM client with stub transport
 (schema failure → retry → template fallback labelled); `@llm` test hitting Ollama.
 
-### 3 — Renderer & NOVA
+### 3 — Renderer & producers (done 2026-12-27; see PHASE_3_WALKTHROUGH.md)
+Delivered: engine in `backend/app/render/` (not a top-level `renderer/`, to keep imports
+simple); NOVA, LUMEN and ORBIT studios; signed offer/accept/submit; artifacts with SHA-256 and
+manifest; cancel, restart recovery; OCR smoke test 24/24 facts; isolated benchmark. Measured
+results: `PERFORMANCE_REPORT.md`. The original plan follows.
+
+### 3 — Renderer & NOVA (original plan)
 Build: `renderer.render(storyboard, facts, aspect, out)` (drawtext/xfade/anullsrc/libx264), placeholder
 substitution, `ffprobe` wrapper, cancellable subprocess.
 Acceptance: produces playable 720x1280 H.264 MP4, 15–30 s, < 10 MB, in < 60 s. Benchmark

@@ -23,7 +23,7 @@ from app.core import eventlog
 from app.models import Agent, Campaign, CampaignPlan, DiscoveryRun, Verification
 
 Role = Literal["producer", "verifier"]
-ACTIVE_CAMPAIGN_STATES = ("planned", "producing", "verifying", "revising")
+ACTIVE_CAMPAIGN_STATES = ("planned", "rendering", "awaiting_verification", "verifying", "revising")
 SPECIALTY_FIT = 1.0
 SUPPORTED_FIT = 0.6
 

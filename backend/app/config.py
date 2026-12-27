@@ -34,9 +34,25 @@ class Settings(BaseSettings):
     discovery_weight_workload: float = 0.10
     discovery_min_reputation: float = 40.0
 
-    # Media
-    render_width: int = 720  # development default; 1080x1920 is an optional final export
+    # Media / rendering (CPU libx264; no usable hardware encoder on the dev machine)
+    render_width: int = 720  # vertical frame width; 1080 = optional final-export profile
     render_height: int = 1280
+    render_fps: int = 30
+    render_preset: str = "medium"
+    render_crf: int = 20
+    render_threads: int = 4
+    render_max_concurrency: int = Field(1, ge=1, le=2)
+    render_timeout_seconds: float = 300.0
+    ffmpeg_binary: str = "ffmpeg"
+    ffprobe_binary: str = "ffprobe"
+    tesseract_binary: str = "tesseract"
+    assets_dir: Path = REPO_ROOT / "assets"
+
+    def frame_size(self, video_format: str) -> tuple[int, int]:
+        """(width, height) for a campaign format; 16:9 swaps the vertical dimensions."""
+        if video_format == "16:9":
+            return self.render_height, self.render_width
+        return self.render_width, self.render_height
 
     initial_reputation: float = 50.0
 

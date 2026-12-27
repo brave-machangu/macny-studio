@@ -17,7 +17,8 @@ backend/     FastAPI app (Python 3.12, SQLAlchemy, SQLite, SSE)
   app/core/        identity (Ed25519), policy (permissions), reputation, event log
   app/llm/         Ollama client (structured JSON, think=false)
   app/api/         routers
-renderer/    FFmpeg render pipeline (storyboard JSON -> MP4), pure functions
+  app/render/      FFmpeg engine (storyboard -> MP4), ffprobe, frames, OCR
+  app/producers/   NOVA / LUMEN / ORBIT studios; app/production/ render jobs + recovery
 frontend/    React + TypeScript + Vite + Tailwind + React Flow
 tests/       pytest: unit, integration, adversarial scenarios
 assets/      fonts/backgrounds we are licensed to use (synthetic only)

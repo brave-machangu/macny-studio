@@ -43,6 +43,33 @@ unknown fields are rejected.
 | POST | `/agents/{id}/suspend` · `/reinstate` | Operator oversight `{reason}` |
 | POST | `/discovery/preview` | `{capability}` → ranked candidates (read-only, logged) |
 
+**Implemented in Phase 3** (production; SENTINEL verdicts are Phase 4):
+| Method | Path | Result |
+|---|---|---|
+| POST | `/api/campaigns/{id}/render` | 202 `RenderJobOut` (`queued`). Uses the producer that discovery selected in the current plan. 409 `illegal_transition` unless the status is `planned` or `render_failed`; 409 `render_in_progress` if a job is active; 409 `plan_incomplete`; 404 |
+| GET | `/api/render-jobs/{id}` | `RenderJobOut`: `queued → running → completed \| failed \| declined \| cancelled`, `error`, `artifact_id` |
+| GET | `/api/campaigns/{id}/artifacts` | List of `ArtifactOut` (without manifest), oldest first |
+| GET | `/api/artifacts/{id}` | `ArtifactOut` + full `manifest`; `verification_status: pending_verification`, `notice: "UNVERIFIED: …"` |
+| GET | `/api/artifacts/{id}/preview` | `video/mp4` stream; headers `X-Verification-Status`, `X-MACNY-Notice`, `Cache-Control: no-store`. The SHA-256 is re-checked first: 409 `integrity_failure` on mismatch (logged) |
+| POST | `/api/campaigns/{id}/cancel` | Optional `{reason}` → 200 `{status: cancelled, previous_status, render_job_cancelled}`. Returns after FFmpeg is stopped and temp files are removed. 409 if the campaign is already cancelled. Completed artifacts are kept |
+
+`ArtifactOut`: id, campaign_id, producer_id, created_at, file_path (relative to the data dir),
+sha256, size_bytes, width, height, duration_seconds, fps, codec, render_ms, template_id,
+verification_status, manifest_sha256 (hash of the manifest file), submission_message_id
+(the signed `artifact.submit`).
+
+Campaign states (Phase 3): `planned → rendering → awaiting_verification | render_failed`;
+`render_failed → rendering | planning`; every non-terminal state → `cancelled` (terminal).
+Background workers use compare-and-set transitions, so a concurrent cancel always wins.
+
+Manifest (`<artifact>.manifest.json`, also in `ArtifactOut.manifest`): `campaign` (id, version,
+facts_sha256, plan id and version, approved facts), `producer` (id, handle, key fingerprint),
+`template`, `decisions[]`, `assets[]` (id, licence, source, sha256), `fallbacks[]`, `scenes[]`
+(start, end, transition, stable_window, sample_timestamp, texts with role, font, size, colour
+and `box` [x, y, w, h]), `verification_samples[]`, `output` (ffprobe facts and faststart),
+`render` (engine, preset, crf, threads, render_ms, filter_sha256, stages_ms), `file`
+(name, sha256, size), `verification_status`.
+
 ## Campaigns
 | Method | Path | Purpose |
 |---|---|---|

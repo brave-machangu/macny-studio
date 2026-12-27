@@ -216,3 +216,50 @@ class Verification(Base):
     verdict: Mapped[str] = mapped_column(String(16))  # pass | fail | needs_review
     findings: Mapped[list[dict]] = mapped_column(JSON, default=list)
     created_at: Mapped[str] = mapped_column(String(40), default=utc_now_iso)
+
+
+class RenderJob(Base):
+    """One request to produce a video for a campaign (audit of queue/run/cancel/failure)."""
+
+    __tablename__ = "render_jobs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    campaign_id: Mapped[str] = mapped_column(ForeignKey("campaigns.id"), index=True)
+    plan_id: Mapped[str] = mapped_column(ForeignKey("campaign_plans.id"))
+    producer_id: Mapped[str] = mapped_column(ForeignKey("agents.id"))
+    status: Mapped[str] = mapped_column(String(20), default="queued")
+    # queued | running | completed | failed | cancelled | declined
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    artifact_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    created_at: Mapped[str] = mapped_column(String(40), default=utc_now_iso)
+    started_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    finished_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
+
+
+class Artifact(Base):
+    """A produced file. Status starts at pending_verification; only the verifier changes it."""
+
+    __tablename__ = "artifacts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    campaign_id: Mapped[str] = mapped_column(ForeignKey("campaigns.id"), index=True)
+    plan_id: Mapped[str] = mapped_column(ForeignKey("campaign_plans.id"))
+    render_job_id: Mapped[str] = mapped_column(ForeignKey("render_jobs.id"))
+    producer_id: Mapped[str] = mapped_column(ForeignKey("agents.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(20), default="video")
+    file_path: Mapped[str] = mapped_column(String(300))  # relative to data_dir
+    manifest_path: Mapped[str] = mapped_column(String(300))
+    sha256: Mapped[str] = mapped_column(String(64))
+    manifest_sha256: Mapped[str] = mapped_column(String(64))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    width: Mapped[int] = mapped_column(Integer)
+    height: Mapped[int] = mapped_column(Integer)
+    duration_seconds: Mapped[float] = mapped_column(Float)
+    fps: Mapped[float] = mapped_column(Float)
+    codec: Mapped[str] = mapped_column(String(20))
+    render_ms: Mapped[int] = mapped_column(Integer)
+    template_id: Mapped[str] = mapped_column(String(40))
+    verification_status: Mapped[str] = mapped_column(String(32), default="pending_verification")
+    submission_message_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    manifest: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[str] = mapped_column(String(40), default=utc_now_iso)
