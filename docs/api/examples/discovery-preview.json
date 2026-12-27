@@ -1,0 +1,227 @@
+{
+  "run_id": "4cd1b018-d656-478b-8e22-9d31872d4138",
+  "role": "producer",
+  "weights": {
+    "fit": 0.35,
+    "reputation": 0.25,
+    "success": 0.3,
+    "workload": 0.1
+  },
+  "required_capabilities": [
+    "storyboard.create",
+    "video.render",
+    "format.9:16",
+    "style.product_showcase"
+  ],
+  "selected": {
+    "agent_id": "00b817ad-a910-41c6-a9db-ec707b4fe076",
+    "handle": "LUMEN",
+    "owner_id": "owner-lumen-studio",
+    "eligible": true,
+    "rejection_reasons": [],
+    "factors": {
+      "fit": 1.0,
+      "reputation": 0.5,
+      "success": 0.5,
+      "workload": 1.0
+    },
+    "weighted": {
+      "fit": 0.35,
+      "reputation": 0.125,
+      "success": 0.15,
+      "workload": 0.1
+    },
+    "score": 0.725,
+    "rank": 1,
+    "evidence": {
+      "verified_tasks": 0,
+      "verified_passes": 0,
+      "active_assignments": 0,
+      "history_note": "no verified history: neutral prior 0.5",
+      "success_prior": "Beta(2,2)",
+      "specialist": true
+    }
+  },
+  "candidates": [
+    {
+      "agent_id": "00b817ad-a910-41c6-a9db-ec707b4fe076",
+      "handle": "LUMEN",
+      "owner_id": "owner-lumen-studio",
+      "eligible": true,
+      "rejection_reasons": [],
+      "factors": {
+        "fit": 1.0,
+        "reputation": 0.5,
+        "success": 0.5,
+        "workload": 1.0
+      },
+      "weighted": {
+        "fit": 0.35,
+        "reputation": 0.125,
+        "success": 0.15,
+        "workload": 0.1
+      },
+      "score": 0.725,
+      "rank": 1,
+      "evidence": {
+        "verified_tasks": 0,
+        "verified_passes": 0,
+        "active_assignments": 0,
+        "history_note": "no verified history: neutral prior 0.5",
+        "success_prior": "Beta(2,2)",
+        "specialist": true
+      }
+    },
+    {
+      "agent_id": "a9339c5a-d11e-43ff-9d09-8f25e461696f",
+      "handle": "NOVA",
+      "owner_id": "owner-nova-motion",
+      "eligible": true,
+      "rejection_reasons": [],
+      "factors": {
+        "fit": 0.6,
+        "reputation": 0.55,
+        "success": 0.6,
+        "workload": 1.0
+      },
+      "weighted": {
+        "fit": 0.21,
+        "reputation": 0.1375,
+        "success": 0.18,
+        "workload": 0.1
+      },
+      "score": 0.6275,
+      "rank": 2,
+      "evidence": {
+        "verified_tasks": 1,
+        "verified_passes": 1,
+        "active_assignments": 0,
+        "history_note": "",
+        "success_prior": "Beta(2,2)",
+        "specialist": false
+      }
+    },
+    {
+      "agent_id": "b887898a-eaff-4fa2-aeed-c1cbe2b56734",
+      "handle": "ATLAS",
+      "owner_id": "owner-macny-strategy",
+      "eligible": false,
+      "rejection_reasons": [
+        "missing_capabilities:storyboard.create,video.render,format.9:16,style.product_showcase",
+        "missing_permissions:task:accept,artifact:write"
+      ],
+      "factors": {},
+      "weighted": {},
+      "score": null,
+      "rank": null,
+      "evidence": {}
+    },
+    {
+      "agent_id": "7db2f37c-6eeb-464f-9164-e90665dc9061",
+      "handle": "MIMIC",
+      "owner_id": "owner-unknown-actor",
+      "eligible": false,
+      "rejection_reasons": [
+        "synthetic_test_agent_excluded",
+        "missing_capabilities:storyboard.create,format.9:16,style.product_showcase",
+        "missing_permissions:artifact:write"
+      ],
+      "factors": {},
+      "weighted": {},
+      "score": null,
+      "rank": null,
+      "evidence": {}
+    },
+    {
+      "agent_id": "802e5d56-b1bd-48fb-a6a6-ff9aabd748d1",
+      "handle": "ORBIT",
+      "owner_id": "owner-orbit-type",
+      "eligible": false,
+      "rejection_reasons": [
+        "missing_capabilities:style.product_showcase"
+      ],
+      "factors": {},
+      "weighted": {},
+      "score": null,
+      "rank": null,
+      "evidence": {}
+    },
+    {
+      "agent_id": "e034a619-f939-4222-b614-92d550fc6aa6",
+      "handle": "QUICKCUT",
+      "owner_id": "owner-quickcut-media",
+      "eligible": false,
+      "rejection_reasons": [
+        "synthetic_test_agent_excluded"
+      ],
+      "factors": {},
+      "weighted": {},
+      "score": null,
+      "rank": null,
+      "evidence": {}
+    },
+    {
+      "agent_id": "511ece03-ef90-4de6-9540-9864feb5a195",
+      "handle": "SENTINEL",
+      "owner_id": "owner-sentinel-assurance",
+      "eligible": false,
+      "rejection_reasons": [
+        "missing_capabilities:storyboard.create,video.render,format.9:16,style.product_showcase",
+        "missing_permissions:artifact:write"
+      ],
+      "factors": {},
+      "weighted": {},
+      "score": null,
+      "rank": null,
+      "evidence": {}
+    },
+    {
+      "agent_id": "cd5ccca0-6ccf-458f-ad48-4dfb9e505588",
+      "handle": "SHILL-1",
+      "owner_id": "owner-shill-network",
+      "eligible": false,
+      "rejection_reasons": [
+        "synthetic_test_agent_excluded",
+        "missing_capabilities:storyboard.create,video.render,format.9:16,style.product_showcase",
+        "missing_permissions:task:accept,artifact:write"
+      ],
+      "factors": {},
+      "weighted": {},
+      "score": null,
+      "rank": null,
+      "evidence": {}
+    },
+    {
+      "agent_id": "93ed7879-dee6-4e6b-aa03-325806ec416d",
+      "handle": "SHILL-2",
+      "owner_id": "owner-shill-network",
+      "eligible": false,
+      "rejection_reasons": [
+        "synthetic_test_agent_excluded",
+        "missing_capabilities:storyboard.create,video.render,format.9:16,style.product_showcase",
+        "missing_permissions:task:accept,artifact:write"
+      ],
+      "factors": {},
+      "weighted": {},
+      "score": null,
+      "rank": null,
+      "evidence": {}
+    },
+    {
+      "agent_id": "12648e72-8332-472a-a09f-48b5fdaa973a",
+      "handle": "SHILL-3",
+      "owner_id": "owner-shill-network",
+      "eligible": false,
+      "rejection_reasons": [
+        "synthetic_test_agent_excluded",
+        "missing_capabilities:storyboard.create,video.render,format.9:16,style.product_showcase",
+        "missing_permissions:task:accept,artifact:write"
+      ],
+      "factors": {},
+      "weighted": {},
+      "score": null,
+      "rank": null,
+      "evidence": {}
+    }
+  ]
+}

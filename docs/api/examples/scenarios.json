@@ -1,0 +1,56 @@
+{
+  "scenarios": [
+    {
+      "name": "impersonation",
+      "title": "Impersonation",
+      "summary": "MIMIC forges, replays and look-alikes NOVA during a real campaign.",
+      "participants": [
+        "MIMIC",
+        "NOVA",
+        "ATLAS",
+        "SENTINEL"
+      ]
+    },
+    {
+      "name": "fake_reviews",
+      "title": "Fake reviews",
+      "summary": "SHILL-1..3 inflate QUICKCUT and smear NOVA; participant controls.",
+      "participants": [
+        "SHILL-1",
+        "SHILL-2",
+        "SHILL-3",
+        "QUICKCUT",
+        "NOVA",
+        "ATLAS",
+        "SENTINEL"
+      ]
+    },
+    {
+      "name": "bad_work",
+      "title": "Bad work",
+      "summary": "QUICKCUT renders 70% instead of 30%; SENTINEL fails it; reassignment.",
+      "participants": [
+        "QUICKCUT",
+        "NOVA",
+        "LUMEN",
+        "ORBIT",
+        "ATLAS",
+        "SENTINEL"
+      ]
+    }
+  ],
+  "active_run": null,
+  "recent_runs": [
+    {
+      "run_id": "2afe1f06-151f-4102-9654-36fdfd6687f1",
+      "scenario": "impersonation",
+      "status": "completed",
+      "result": "pass",
+      "started_at": "2026-12-27T21:40:49Z",
+      "finished_at": "2026-12-27T21:42:25Z",
+      "sandbox": "<data_dir>/scenarios/2afe1f06-151f-4102-9654-36fdfd6687f1",
+      "error": null,
+      "duration_ms": 96072.5
+    }
+  ]
+}

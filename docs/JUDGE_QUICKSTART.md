@@ -18,11 +18,30 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -r backend/requirements.txt
 ```
 
-## 3. Start the application (optional for the CLI, needed for the API)
+## 3. Start the application (optional for the CLI, needed for the API and the web interface)
 ```bash
 uvicorn app.main:app --app-dir backend --port 8000     # binds 127.0.0.1; loopback clients only
 curl -s localhost:8000/health                          # {"status":"ok", "ffmpeg":true, ...}
 ```
+
+## 3b. Open the web interface (recommended)
+Needs Node.js 22.12 or newer (tested with 24.14.1) and npm. With the backend running (§3):
+```bash
+cd frontend
+npm install          # first time only; about 210 packages, all free
+npm run dev          # then open http://127.0.0.1:5173
+```
+The page opens on the **Campaign Studio**. Click **Load Macny Fashion demo**, then **Submit brief
+and lock facts**, review the locked facts and click **Start autonomous execution**. You land on the
+live workspace: agent network, live events, the video, SENTINEL's evidence, the approve, reject
+and stop controls, and Trust Replay. A campaign takes about 1–2 minutes on this hardware.
+
+The **Trust Centre** runs the three demonstrations below with a **Run** button each, shows live
+events and elapsed time, then the report with checks, reputation before and after, and evidence.
+Only one runs at a time. **AI Workforce** lists every agent with its ledger.
+
+The dev server binds to 127.0.0.1 and forwards `/api` to the backend, so nothing is exposed
+beyond this machine.
 
 ## 4. Run the scenarios
 Command line (no server needed):
@@ -93,3 +112,15 @@ a signature from the agent's own key, or a claim that contradicts stored records
 - **Shared CPU.** A scenario can render at the same time as one normal campaign; run them
   sequentially for judging (§4). Scenario folders keep their MP4s (1.4–2.4 MB per run, measured).
 - **Local demo only.** There is no authentication; the API refuses non-loopback clients.
+
+## 8. Troubleshooting
+| Symptom | Cause and fix |
+|---|---|
+| Sidebar shows **API down**, or forms say "backend is not reachable" | Start uvicorn (§3) on port 8000. The UI expects `127.0.0.1:8000`; set `MACNY_API=http://127.0.0.1:<port>` before `npm run dev` to change it. |
+| **Ollama down** in the sidebar | Optional. ATLAS uses its labelled template strategy; everything else is unchanged. `ollama serve` and `ollama pull qwen3:1.7b` enable the LLM. |
+| `npm run dev` says port 5173 is in use | Stop the other process, or `npx vite --port 5174`. |
+| `npm test` fails at startup with an engine error | Node is older than 22.12. Upgrade Node (the app itself runs on 20.19+). |
+| A scenario's **Run** button is disabled | Another demonstration is running; the banner links to it. Runs take about 30–155 s. |
+| "Connection lost; reconnecting" on a campaign | The page retries with backoff and recovers missed events from the timeline; the status snapshot keeps updating meanwhile. |
+| 403 from the API | The backend only accepts loopback clients. Open the UI on the same machine. |
+

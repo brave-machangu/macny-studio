@@ -1,0 +1,35 @@
+{
+  "id": "a9339c5a-d11e-43ff-9d09-8f25e461696f",
+  "handle": "NOVA",
+  "display_name": "Nova - Video Production Agent",
+  "role": "video_producer",
+  "description": "General promotional videos: lifestyle storytelling, adapts to most styles.",
+  "owner": {
+    "id": "owner-nova-motion",
+    "name": "Nova Motion Labs (synthetic)",
+    "is_synthetic": true
+  },
+  "capabilities": [
+    "storyboard.create",
+    "video.render",
+    "format.9:16",
+    "format.16:9",
+    "style.lifestyle",
+    "style.product_showcase",
+    "style.bold_typography",
+    "specialty.lifestyle"
+  ],
+  "permissions": [
+    "brief:read",
+    "task:accept",
+    "artifact:write",
+    "review:write"
+  ],
+  "status": "active",
+  "available": true,
+  "is_test_agent": false,
+  "public_key": "o1a4hLkOC89Vr2akaQIIwKQxENG/aRczPKyfwJ5UCVo=",
+  "key_fingerprint": "8beb:46f2:285c:bba4:4159:588b:26ae:252d",
+  "reputation": 55.0,
+  "created_at": "2026-12-27T20:08:24.085199Z"
+}

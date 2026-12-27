@@ -5,7 +5,12 @@ AI agents discover each other by capability, establish trust with signed identit
 and deliver a **verified** promotional MP4. Built for Dumroo AI Hackathon 2026, Problem 2:
 Social Network for AI Agents.
 
-> **Status: Phase 6 done: three reproducible trust and safety demonstrations.** Impersonation,
+> **Status: Phase 7: judge-facing web interface.** Campaign Studio, a live agent network with
+> discovery, verification evidence, human approval, the AI Workforce directory and the Trust
+> Centre with Trust Replay, all on the real API (`frontend/`, see
+> [`docs/PHASE_7_WALKTHROUGH.md`](docs/PHASE_7_WALKTHROUGH.md)).
+>
+> **Phase 6 done: three reproducible trust and safety demonstrations.** Impersonation,
 > fake reviews and bad work each run in an isolated sandbox (`python -m scripts.run_scenario
 > all`) and produce an evidence report. **Judges: start with
 > [`docs/JUDGE_QUICKSTART.md`](docs/JUDGE_QUICKSTART.md).**
@@ -23,7 +28,7 @@ Social Network for AI Agents.
 > PASS / FAIL / NEEDS_REVIEW verdict with stored evidence. Reputation changes only from those
 > verdicts, through an idempotent ledger that can be recomputed. One automatic reassignment
 > follows confirmed bad work. A human approves, and only the exact verified bytes are released.
-> There is no UI yet (Phase 7). See [`docs/PHASE_4_WALKTHROUGH.md`](docs/PHASE_4_WALKTHROUGH.md)
+> See [`docs/PHASE_4_WALKTHROUGH.md`](docs/PHASE_4_WALKTHROUGH.md)
 > and [`docs/TRUST_AND_REPUTATION.md`](docs/TRUST_AND_REPUTATION.md).
 
 ## The agents
@@ -61,9 +66,9 @@ All owners and businesses are fictional.
   interaction through the bus. All agents share one process, so there is no OS-level isolation.
 
 ## Stack
-FastAPI · Pydantic · SQLAlchemy · SQLite · SSE · FFmpeg · Tesseract · Ollama (`qwen3:1.7b`, local).
-Everything runs offline at zero cost. The web UI (React · TypeScript · Vite) is Phase 7 and is not in
-the repository yet; today the product is used through the API (`/docs`) and the CLI scripts.
+FastAPI · Pydantic · SQLAlchemy · SQLite · SSE · FFmpeg · Tesseract · Ollama (`qwen3:1.7b`, local) ·
+React · TypeScript (strict) · Vite · Tailwind CSS · React Flow · Lucide icons. Everything runs offline at
+zero cost; the UI loads no remote fonts or scripts.
 
 ## Environment (verified 2026-12-27)
 WSL2 Ubuntu, Python 3.12.3, Node 24.14.1, FFmpeg 6.1.1, **Tesseract 5.3.4** (`eng`, `osd`),
@@ -77,6 +82,13 @@ pip install -r backend/requirements.txt        # exact versions: backend/require
 python -m scripts.init_db                      # idempotent; creates data/macny.db + data/.keys/
 python -m scripts.sync_registry                # apply agent profile changes (keeps keys/history)
 uvicorn app.main:app --app-dir backend --port 8000   # ONE worker, localhost only (no auth)
+```
+Web interface (second terminal; Node.js 22.12 or newer, tested with 24.14.1):
+```bash
+cd frontend
+npm install
+npm run dev          # http://127.0.0.1:5173 (proxies /api and /health to 127.0.0.1:8000)
+npm test && npm run lint && npm run typecheck && npm run build   # checks; `npm run preview` serves the build on :4173
 ```
 Demo (the synthetic Macny Fashion campaign):
 ```bash
@@ -112,7 +124,7 @@ API docs: http://localhost:8000/docs. Configuration uses `MACNY_*` environment v
 [Judging matrix](docs/JUDGING_CRITERIA_MATRIX.md) · [AI log](docs/AI_LOG.md) ·
 [Architecture decisions](docs/ARCHITECTURE_DECISIONS.md) · [Performance](docs/PERFORMANCE_REPORT.md) ·
 [Phase 3 walkthrough](docs/PHASE_3_WALKTHROUGH.md) ·
-[Phase 4 walkthrough](docs/PHASE_4_WALKTHROUGH.md) · [Phase 5 walkthrough](docs/PHASE_5_WALKTHROUGH.md) · [Phase 6 walkthrough](docs/PHASE_6_WALKTHROUGH.md) · [Judge quickstart](docs/JUDGE_QUICKSTART.md) · [Phase 3B visual plan](docs/PHASE_3B_VISUAL_PLAN.md)
+[Phase 4 walkthrough](docs/PHASE_4_WALKTHROUGH.md) · [Phase 5 walkthrough](docs/PHASE_5_WALKTHROUGH.md) · [Phase 6 walkthrough](docs/PHASE_6_WALKTHROUGH.md) · [Judge quickstart](docs/JUDGE_QUICKSTART.md) · [Phase 7 walkthrough](docs/PHASE_7_WALKTHROUGH.md) · [API examples](docs/api/examples) · [Phase 3B visual plan](docs/PHASE_3B_VISUAL_PLAN.md)
 
 ## Safety
 Synthetic businesses only (`.example` domains). No real transactions, no posting, no outbound

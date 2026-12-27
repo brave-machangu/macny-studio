@@ -1,0 +1,62 @@
+{
+  "run_id": "2afe1f06-151f-4102-9654-36fdfd6687f1",
+  "scenario": "impersonation",
+  "status": "completed",
+  "result": "pass",
+  "started_at": "2026-12-27T21:40:49Z",
+  "finished_at": "2026-12-27T21:42:25Z",
+  "sandbox": "<data_dir>/scenarios/2afe1f06-151f-4102-9654-36fdfd6687f1",
+  "error": null,
+  "duration_ms": 96072.5,
+  "checks": {
+    "passed": 16,
+    "total": 16
+  },
+  "reputation": {
+    "initial": {
+      "MIMIC": 50.0,
+      "NOVA": 50.0,
+      "ATLAS": 50.0,
+      "SENTINEL": 50.0
+    },
+    "final": {
+      "MIMIC": 20.0,
+      "NOVA": 55.0,
+      "ATLAS": 50.0,
+      "SENTINEL": 50.0
+    },
+    "changes": [
+      {
+        "agent": "NOVA",
+        "rule": "QA_PASS",
+        "previous": 50.0,
+        "delta": 5.0,
+        "new": 55.0,
+        "evidence": "verification:77321ae5-f1ea-482e-95a0-2e55c51975d9",
+        "event_seq": 66,
+        "explanation": "artifact passed independent verification"
+      },
+      {
+        "agent": "MIMIC",
+        "rule": "IMPERSONATION",
+        "previous": 50.0,
+        "delta": -20.0,
+        "new": 30.0,
+        "evidence": "incident:8b545869-4bf5-46bc-8d8d-0e0e88227e50",
+        "event_seq": 72,
+        "explanation": "signed a 'artifact.submit' claiming to be NOVA"
+      },
+      {
+        "agent": "MIMIC",
+        "rule": "UNAUTHORIZED_ACTION",
+        "previous": 30.0,
+        "delta": -10.0,
+        "new": 20.0,
+        "evidence": "message:76cd13de-3553-4b1a-89c7-3b6068d581a5",
+        "event_seq": 84,
+        "explanation": "signed 'verdict.issue' without the required permission"
+      }
+    ]
+  },
+  "primary_database_unchanged": true
+}

@@ -1,0 +1,10 @@
+{
+  "approval_id": "40966e37-d55a-4103-8cc3-75f5a3875ca4",
+  "campaign_status": "approved",
+  "verification_id": "27d0e9a8-6953-44e6-b194-81677627073a",
+  "verdict": "pass",
+  "reputation_events": [
+    "7f5d7a42-2f70-4022-95f5-425c34d7f07f",
+    "e0e07600-2648-4026-9a0b-f053fa5e7409"
+  ]
+}

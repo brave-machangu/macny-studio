@@ -1,0 +1,8 @@
+{
+  "execution_id": "8976b6ff-5653-4d14-9b9f-b6e2dabdf3f8",
+  "campaign_id": "aceac2e1-2292-4221-887f-76da7f498ff2",
+  "status": "running",
+  "acknowledge_ms": 14.9,
+  "events": "/api/campaigns/aceac2e1-2292-4221-887f-76da7f498ff2/events/stream",
+  "status_url": "/api/campaigns/aceac2e1-2292-4221-887f-76da7f498ff2/status"
+}

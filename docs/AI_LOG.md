@@ -286,3 +286,32 @@ to stored evidence. Nothing here is reconstructed from memory: an incident with 
   "all dresses" or "every dress". If a future change ever put model free text on screen,
   this incident could recur. Keep free text off screen, or switch that guard to an allowlist.
 
+
+## Phase 7 — judge-facing web interface (2026-12-28, Claude Opus 5.5)
+- **What was built:** `frontend/` (React 19, strict TypeScript, Vite, Tailwind, React Flow,
+  Lucide): Campaign Studio, the live campaign workspace, AI Workforce, Trust Centre and Trust
+  Replay, all on the existing API through a localhost Vite proxy. No backend logic changed;
+  `tests/test_frontend_contract.py` pins the UI demo brief to `DEMO_BRIEF`.
+- **Decisions:**
+  - SSE read with `fetch()` and a small parser, not `EventSource`: the backend emits about 40
+    *named* event types, which `EventSource` only delivers if each is subscribed by name.
+  - Backfill from `/timeline`, then stream `after=<last id>`, deduplicated by sequence id. A
+    refresh rebuilds the whole history, and a reconnect never duplicates events.
+  - Node states, progress and replay values come only from recorded events. Rendering has no
+    progress percentage, and the UI says so instead of estimating one.
+  - Discovery events carry agent IDs, not handles, in `evidence_refs`. Handles are resolved
+    through the registry rather than parsed from explanation text.
+  - The Phase 5/6 endpoints return plain dicts in OpenAPI, so the TypeScript types mirror
+    captured responses. Those captures are kept, sanitized, in `docs/api/examples/`.
+- **Errors caught:**
+  - An outcome-based "significant event" filter was wrong, because outcomes are heterogeneous.
+    It was replaced by an explicit list of event types.
+  - Elapsed time froze at "now" after completion. It now ends at the last recorded event.
+  - The real-browser run found that `/api/scenarios` returns `active_run` as a run-ID string,
+    not an object. The Trust Centre banner crashed while a scenario was running. Fixed, and the
+    type was corrected.
+  - The price placeholders "50/30/35" could be mistaken for entered values. They now read "e.g.".
+  - Vitest 5 needs Node ≥ 22.12, so the documented minimum is 22.12, not 20.19.
+- **Verification:** a headless Chromium run (Playwright, installed only in a scratch directory,
+  not a project dependency) drove the judge flows against the live backend. Results are in
+  `docs/PHASE_7_WALKTHROUGH.md` §8.

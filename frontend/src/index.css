@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+/* Design tokens. System fonts only: the app runs offline and loads nothing remotely. */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  --color-ink: #0c0e12; /* navigation */
+  --color-ink-2: #161a21;
+  --color-ink-3: #232833;
+  --color-canvas: #f7f5f0; /* warm white application surface */
+  --color-panel: #ffffff;
+  --color-line: #e6e1d6;
+  --color-line-strong: #d4cdbf;
+  --color-text: #1b1d21;
+  --color-muted: #6a655c;
+  --color-faint: #9a948a;
+
+  --color-brand: #047857; /* emerald: primary actions */
+  --color-brand-hover: #065f46;
+  --color-brand-soft: #e7f4ee;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+/* React Flow: keep the canvas calm and on-palette. */
+.react-flow__attribution {
+  display: none;
+}
+.react-flow__edge-path {
+  stroke-width: 1.5;
+}

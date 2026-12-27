@@ -1,0 +1,55 @@
+{
+  "id": "aceac2e1-2292-4221-887f-76da7f498ff2",
+  "version": 1,
+  "parent_campaign_id": null,
+  "status": "submitted",
+  "locked": true,
+  "objective": "product_promotion",
+  "target_audience": "Style-conscious young women in Harare shopping for summer outfits",
+  "brand_colors": [
+    "#E4572E",
+    "#FFF4E6",
+    "#1D3557"
+  ],
+  "duration_seconds": 15,
+  "video_format": "9:16",
+  "creative_style": "lifestyle",
+  "created_at": "2026-12-27T21:15:57.805746Z",
+  "facts": {
+    "canonical": {
+      "business_name": "Macny Fashion",
+      "product": "Summer dresses",
+      "location": "Harare",
+      "website": "macny.example",
+      "currency": "USD",
+      "original_price": "50",
+      "discount_percent": "30",
+      "sale_price": "35",
+      "start_date": "2027-01-08",
+      "end_date": "2027-01-10",
+      "call_to_action": "Shop this Friday",
+      "additional_claims": []
+    },
+    "formatted": {
+      "business": "Macny Fashion",
+      "product": "Summer dresses",
+      "dates": "8–10 January 2027",
+      "cta": "Shop this Friday",
+      "location": "Harare",
+      "website": "macny.example",
+      "original_price": "$50",
+      "discount": "30%",
+      "sale_price": "$35"
+    },
+    "approved_claims": [
+      "Macny Fashion: Summer dresses",
+      "30% off Summer dresses",
+      "Now $35 (was $50)",
+      "Valid 8–10 January 2027",
+      "Shop this Friday",
+      "macny.example"
+    ],
+    "sha256": "78c2a0cbebe9965af50f94e4209ff4971116df77e19964303a455e61973dc948",
+    "integrity_ok": true
+  }
+}

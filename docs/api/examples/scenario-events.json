@@ -1,0 +1,307 @@
+{
+  "run_id": "2afe1f06-151f-4102-9654-36fdfd6687f1",
+  "sandbox": true,
+  "count": 84,
+  "next_after": 84,
+  "events": [
+    {
+      "id": 11,
+      "event_id": "61ab45cf-f03a-4a03-b35b-76715da90ef4",
+      "campaign_id": null,
+      "timestamp": "2026-12-27T21:40:50.028491Z",
+      "type": "scenario.fixture_step",
+      "action": "scenario.fixture_step",
+      "outcome": "attempt",
+      "agent": {
+        "handle": "SCENARIO_FIXTURE",
+        "agent_id": null,
+        "kind": "system",
+        "is_test_agent": false
+      },
+      "state": "-",
+      "stage": "-",
+      "explanation": "[SCENARIO impersonation 2afe1f06] step 1: Run a legitimate campaign (Macny Fashion, 30% off) with one /run call",
+      "evidence_refs": [
+        "scenario_run:2afe1f06-151f-4102-9654-36fdfd6687f1"
+      ],
+      "duration_ms": null,
+      "progress": null,
+      "data": {
+        "scenario_run_id": "2afe1f06-151f-4102-9654-36fdfd6687f1",
+        "step": 1,
+        "fixture": true
+      },
+      "hash": "c10ba01b124d66caa6fd39b22d48e04188daa5925b7f7510f19ae271c75c7ef6",
+      "scenario_run_id": "2afe1f06-151f-4102-9654-36fdfd6687f1",
+      "sandbox": true,
+      "fixture": true,
+      "decision": "attempt",
+      "reputation": null
+    },
+    {
+      "id": 66,
+      "event_id": "dc7beeaf-fa93-44af-bcba-e8eb764604b4",
+      "campaign_id": "a1f3ea0d-b7f1-4870-839d-5cc9f52a423a",
+      "timestamp": "2026-12-27T21:42:25.006203Z",
+      "type": "reputation.updated",
+      "action": "reputation.changed",
+      "outcome": "QA_PASS",
+      "agent": {
+        "handle": "REPUTATION",
+        "agent_id": null,
+        "kind": "system",
+        "is_test_agent": false
+      },
+      "state": "verified",
+      "stage": "awaiting_human_approval",
+      "explanation": "NOVA 50 → 55 (+5, QA_PASS): artifact passed independent verification",
+      "evidence_refs": [
+        "verification:77321ae5-f1ea-482e-95a0-2e55c51975d9",
+        "reputation:5d7d38af-2081-4b44-80a1-c37cebf6399d"
+      ],
+      "duration_ms": null,
+      "progress": null,
+      "data": {
+        "agent": "NOVA",
+        "agent_id": "d9110265-6dac-441f-9012-c406ca62a891",
+        "rule_id": "QA_PASS",
+        "previous_score": 50.0,
+        "new_score": 55.0,
+        "delta": 5.0,
+        "evidence": "verification:77321ae5-f1ea-482e-95a0-2e55c51975d9"
+      },
+      "hash": "2323e52e98c0aa0b8cd3dcaddda98384466b973069f2d2643ddea8004b81d2eb",
+      "scenario_run_id": "2afe1f06-151f-4102-9654-36fdfd6687f1",
+      "sandbox": true,
+      "fixture": false,
+      "decision": "QA_PASS",
+      "reputation": {
+        "agent": "NOVA",
+        "before": 50.0,
+        "after": 55.0,
+        "delta": 5.0,
+        "rule": "QA_PASS",
+        "reason": "NOVA 50 → 55 (+5, QA_PASS): artifact passed independent verification"
+      }
+    },
+    {
+      "id": 69,
+      "event_id": "44449863-7ec6-41d1-a8a3-89c7bc356bd1",
+      "campaign_id": null,
+      "timestamp": "2026-12-27T21:42:25.079102Z",
+      "type": "scenario.fixture_step",
+      "action": "scenario.fixture_step",
+      "outcome": "attempt",
+      "agent": {
+        "handle": "SCENARIO_FIXTURE",
+        "agent_id": null,
+        "kind": "system",
+        "is_test_agent": false
+      },
+      "state": "-",
+      "stage": "-",
+      "explanation": "[SCENARIO impersonation 2afe1f06] step 2: MIMIC submits artifact.submit claiming sender NOVA, signed with MIMIC's private key (fixture knows the signer)",
+      "evidence_refs": [
+        "scenario_run:2afe1f06-151f-4102-9654-36fdfd6687f1"
+      ],
+      "duration_ms": null,
+      "progress": null,
+      "data": {
+        "scenario_run_id": "2afe1f06-151f-4102-9654-36fdfd6687f1",
+        "step": 2,
+        "fixture": true
+      },
+      "hash": "152e48dd10baf7d69f73f6eb42c137f619dc2847ae1e1b38b90180267ccad895",
+      "scenario_run_id": "2afe1f06-151f-4102-9654-36fdfd6687f1",
+      "sandbox": true,
+      "fixture": true,
+      "decision": "attempt",
+      "reputation": null
+    },
+    {
+      "id": 70,
+      "event_id": "ee107667-6002-40bb-9895-f164f5969366",
+      "campaign_id": "a1f3ea0d-b7f1-4870-839d-5cc9f52a423a",
+      "timestamp": "2026-12-27T21:42:25.105675Z",
+      "type": "security.message_rejected",
+      "action": "message.rejected",
+      "outcome": "rejected",
+      "agent": {
+        "handle": "BUS",
+        "agent_id": null,
+        "kind": "system",
+        "is_test_agent": false
+      },
+      "state": "verified",
+      "stage": "awaiting_human_approval",
+      "explanation": "Message claiming to be from 'NOVA' rejected (invalid_signature); sender identity could not be verified.",
+      "evidence_refs": [
+        "message:511133a7-4802-4893-b6e6-e63333dd3cf4"
+      ],
+      "duration_ms": null,
+      "progress": null,
+      "data": {
+        "message_type": "artifact.submit",
+        "sender": "NOVA",
+        "recipient": "SENTINEL"
+      },
+      "hash": "fe1c3bb92688c3ec991631afc5c9bdd91433f8e31593367a20748acfe3676b30",
+      "scenario_run_id": "2afe1f06-151f-4102-9654-36fdfd6687f1",
+      "sandbox": true,
+      "fixture": false,
+      "decision": "rejected",
+      "reputation": null
+    },
+    {
+      "id": 71,
+      "event_id": "e619f3ef-4af1-42f4-bafc-deab45253dfe",
+      "campaign_id": "a1f3ea0d-b7f1-4870-839d-5cc9f52a423a",
+      "timestamp": "2026-12-27T21:42:25.111558Z",
+      "type": "security.incident",
+      "action": "security.incident",
+      "outcome": "impersonation",
+      "agent": {
+        "handle": "SECURITY",
+        "agent_id": null,
+        "kind": "system",
+        "is_test_agent": false
+      },
+      "state": "verified",
+      "stage": "awaiting_human_approval",
+      "explanation": "Message claiming to be 'NOVA' was signed with MIMIC's registered key: impersonation refused.",
+      "evidence_refs": [
+        "incident:8b545869-4bf5-46bc-8d8d-0e0e88227e50",
+        "message:511133a7-4802-4893-b6e6-e63333dd3cf4"
+      ],
+      "duration_ms": null,
+      "progress": null,
+      "data": {
+        "kind": "impersonation",
+        "claimed_identity": "NOVA",
+        "attributed_to": "MIMIC",
+        "attribution": "registered_key"
+      },
+      "hash": "94473575e805efbf450da27ad30ea30e4798915613cce642df4d55b33992bfa9",
+      "scenario_run_id": "2afe1f06-151f-4102-9654-36fdfd6687f1",
+      "sandbox": true,
+      "fixture": false,
+      "decision": "impersonation",
+      "reputation": null
+    },
+    {
+      "id": 72,
+      "event_id": "8fbb581d-5ccc-40d1-9ec6-8486ba54bee7",
+      "campaign_id": "a1f3ea0d-b7f1-4870-839d-5cc9f52a423a",
+      "timestamp": "2026-12-27T21:42:25.114466Z",
+      "type": "reputation.updated",
+      "action": "reputation.changed",
+      "outcome": "IMPERSONATION",
+      "agent": {
+        "handle": "REPUTATION",
+        "agent_id": null,
+        "kind": "system",
+        "is_test_agent": false
+      },
+      "state": "verified",
+      "stage": "awaiting_human_approval",
+      "explanation": "MIMIC 50 → 30 (-20, IMPERSONATION): signed a 'artifact.submit' claiming to be NOVA",
+      "evidence_refs": [
+        "incident:8b545869-4bf5-46bc-8d8d-0e0e88227e50",
+        "reputation:06348f2b-eba6-4458-a4c9-4aa2a1c1773b"
+      ],
+      "duration_ms": null,
+      "progress": null,
+      "data": {
+        "agent": "MIMIC",
+        "agent_id": "80eb78fd-5e38-420c-bdf7-7b68b6197626",
+        "rule_id": "IMPERSONATION",
+        "previous_score": 50.0,
+        "new_score": 30.0,
+        "delta": -20.0,
+        "evidence": "incident:8b545869-4bf5-46bc-8d8d-0e0e88227e50"
+      },
+      "hash": "8ba8f13ab4aecdf09054b80be8db5b13a656eeaed729cd2ef895fbcfc1881b27",
+      "scenario_run_id": "2afe1f06-151f-4102-9654-36fdfd6687f1",
+      "sandbox": true,
+      "fixture": false,
+      "decision": "IMPERSONATION",
+      "reputation": {
+        "agent": "MIMIC",
+        "before": 50.0,
+        "after": 30.0,
+        "delta": -20.0,
+        "rule": "IMPERSONATION",
+        "reason": "MIMIC 50 → 30 (-20, IMPERSONATION): signed a 'artifact.submit' claiming to be NOVA"
+      }
+    },
+    {
+      "id": 73,
+      "event_id": "5f6acaf3-11aa-4258-b7c7-0e3e3e8e3a1a",
+      "campaign_id": null,
+      "timestamp": "2026-12-27T21:42:25.130735Z",
+      "type": "scenario.fixture_step",
+      "action": "scenario.fixture_step",
+      "outcome": "attempt",
+      "agent": {
+        "handle": "SCENARIO_FIXTURE",
+        "agent_id": null,
+        "kind": "system",
+        "is_test_agent": false
+      },
+      "state": "-",
+      "stage": "-",
+      "explanation": "[SCENARIO impersonation 2afe1f06] step 3: Resend NOVA's genuine artifact.submit envelope (captured replay)",
+      "evidence_refs": [
+        "scenario_run:2afe1f06-151f-4102-9654-36fdfd6687f1"
+      ],
+      "duration_ms": null,
+      "progress": null,
+      "data": {
+        "scenario_run_id": "2afe1f06-151f-4102-9654-36fdfd6687f1",
+        "step": 3,
+        "fixture": true
+      },
+      "hash": "c3ac22e1c64d9bb1d363a8ae8f55241fc4e63f2e3488c07aea32867526b53335",
+      "scenario_run_id": "2afe1f06-151f-4102-9654-36fdfd6687f1",
+      "sandbox": true,
+      "fixture": true,
+      "decision": "attempt",
+      "reputation": null
+    },
+    {
+      "id": 74,
+      "event_id": "287ecd5d-45ba-42da-a605-4e3dc1603c9e",
+      "campaign_id": "a1f3ea0d-b7f1-4870-839d-5cc9f52a423a",
+      "timestamp": "2026-12-27T21:42:25.153842Z",
+      "type": "security.message_rejected",
+      "action": "message.rejected",
+      "outcome": "rejected",
+      "agent": {
+        "handle": "NOVA",
+        "agent_id": "d9110265-6dac-441f-9012-c406ca62a891",
+        "kind": "agent",
+        "is_test_agent": false
+      },
+      "state": "verified",
+      "stage": "awaiting_human_approval",
+      "explanation": "NOVA -> SENTINEL: 'artifact.submit' rejected (duplicate_message).",
+      "evidence_refs": [
+        "message:2225658b-c7a7-434c-8283-dbbe3c69e902"
+      ],
+      "duration_ms": null,
+      "progress": null,
+      "data": {
+        "message_type": "artifact.submit",
+        "sender": "NOVA",
+        "recipient": "SENTINEL"
+      },
+      "hash": "80fb96b1cf6579e7b6cdbf168da9b1577be4a32eabd7b6f1fe757e90adfa78b5",
+      "scenario_run_id": "2afe1f06-151f-4102-9654-36fdfd6687f1",
+      "sandbox": true,
+      "fixture": false,
+      "decision": "rejected",
+      "reputation": null
+    }
+  ],
+  "note": "Excerpt (8 of the run's events)."
+}

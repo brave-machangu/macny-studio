@@ -1,0 +1,479 @@
+{
+  "id": "27d0e9a8-6953-44e6-b194-81677627073a",
+  "campaign_id": "aceac2e1-2292-4221-887f-76da7f498ff2",
+  "artifact_id": "05f24c36-a4ba-429a-a327-c30db4fe84bb",
+  "artifact_sha256": "adf688516d09471f04f7f84960d589fcbb853d1bad20fb067838774d8fe65a0f",
+  "producer_id": "a9339c5a-d11e-43ff-9d09-8f25e461696f",
+  "verifier_id": "511ece03-ef90-4de6-9540-9864feb5a195",
+  "verdict": "pass",
+  "category": "verified",
+  "explanation": "PASS (verified): all mandatory checks passed. Inspected 20 sampled frames (not every frame); lowest required-fact OCR confidence 91.7.",
+  "ocr_min_confidence": 91.7,
+  "record_sha256": "6574493c5e72e01c3d167e7c5b5416b507b7e266bffe994847200e9abf220116",
+  "submission_message_id": "d710c2ac-5677-4477-8964-85644a7da039",
+  "verdict_message_id": "d215564e-06fa-4fb8-98eb-b4dac83fe2d7",
+  "consequences_applied": true,
+  "duration_ms": 27125,
+  "created_at": "2026-12-27T21:16:59.049661Z",
+  "record": {
+    "campaign_id": "aceac2e1-2292-4221-887f-76da7f498ff2",
+    "artifact": {
+      "id": "05f24c36-a4ba-429a-a327-c30db4fe84bb",
+      "sha256": "adf688516d09471f04f7f84960d589fcbb853d1bad20fb067838774d8fe65a0f",
+      "manifest_sha256": "6e5ece858f9c58b0c60fff587403ebbd6ba2ad5381a0d258e400d091c9a33597"
+    },
+    "producer": {
+      "agent_id": "a9339c5a-d11e-43ff-9d09-8f25e461696f",
+      "handle": "NOVA",
+      "key_fingerprint": "8beb:46f2:285c:bba4:4159:588b:26ae:252d"
+    },
+    "verifier": {
+      "agent_id": "511ece03-ef90-4de6-9540-9864feb5a195",
+      "handle": "SENTINEL",
+      "key_fingerprint": "14a4:c418:4e55:0130:20a0:2c64:72d9:9d80"
+    },
+    "submission_message_id": "d710c2ac-5677-4477-8964-85644a7da039",
+    "checks": {
+      "integrity": [
+        {
+          "check": "file_present",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "check": "file_sha256_equals_signed_submission",
+          "expected": "adf688516d09471f04f7f84960d589fcbb853d1bad20fb067838774d8fe65a0f",
+          "actual": "adf688516d09471f04f7f84960d589fcbb853d1bad20fb067838774d8fe65a0f",
+          "ok": true
+        },
+        {
+          "check": "file_sha256_equals_artifact_record",
+          "expected": "adf688516d09471f04f7f84960d589fcbb853d1bad20fb067838774d8fe65a0f",
+          "actual": "adf688516d09471f04f7f84960d589fcbb853d1bad20fb067838774d8fe65a0f",
+          "ok": true
+        },
+        {
+          "check": "manifest_sha256_equals_signed_submission",
+          "expected": "6e5ece858f9c58b0c60fff587403ebbd6ba2ad5381a0d258e400d091c9a33597",
+          "actual": "6e5ece858f9c58b0c60fff587403ebbd6ba2ad5381a0d258e400d091c9a33597",
+          "ok": true
+        },
+        {
+          "check": "campaign_facts_sha256",
+          "expected": "78c2a0cbebe9965af50f94e4209ff4971116df77e19964303a455e61973dc948",
+          "actual": "78c2a0cbebe9965af50f94e4209ff4971116df77e19964303a455e61973dc948",
+          "ok": true
+        },
+        {
+          "check": "plan_built_for_these_facts",
+          "expected": "78c2a0cbebe9965af50f94e4209ff4971116df77e19964303a455e61973dc948",
+          "actual": "78c2a0cbebe9965af50f94e4209ff4971116df77e19964303a455e61973dc948",
+          "ok": true
+        }
+      ],
+      "identity": [
+        {
+          "check": "manifest_producer_id",
+          "expected": "a9339c5a-d11e-43ff-9d09-8f25e461696f",
+          "actual": "a9339c5a-d11e-43ff-9d09-8f25e461696f",
+          "ok": true
+        },
+        {
+          "check": "manifest_producer_key_fingerprint",
+          "expected": "8beb:46f2:285c:bba4:4159:588b:26ae:252d",
+          "actual": "8beb:46f2:285c:bba4:4159:588b:26ae:252d",
+          "ok": true
+        },
+        {
+          "check": "manifest_campaign_id",
+          "expected": "aceac2e1-2292-4221-887f-76da7f498ff2",
+          "actual": "aceac2e1-2292-4221-887f-76da7f498ff2",
+          "ok": true
+        },
+        {
+          "check": "manifest_facts_sha256",
+          "expected": "78c2a0cbebe9965af50f94e4209ff4971116df77e19964303a455e61973dc948",
+          "actual": "78c2a0cbebe9965af50f94e4209ff4971116df77e19964303a455e61973dc948",
+          "ok": true
+        },
+        {
+          "check": "producer_may_write_artifacts",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        }
+      ],
+      "technical": [
+        {
+          "check": "readable_video",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "check": "codec",
+          "expected": "h264",
+          "actual": "h264",
+          "ok": true
+        },
+        {
+          "check": "pix_fmt",
+          "expected": "yuv420p",
+          "actual": "yuv420p",
+          "ok": true
+        },
+        {
+          "check": "resolution",
+          "expected": "720x1280",
+          "actual": "720x1280",
+          "ok": true
+        },
+        {
+          "check": "fps",
+          "expected": 30.0,
+          "actual": 30.0,
+          "ok": true
+        },
+        {
+          "check": "duration_seconds",
+          "expected": 15.0,
+          "actual": 15.0,
+          "ok": true
+        },
+        {
+          "check": "faststart",
+          "expected": true,
+          "actual": true,
+          "ok": true
+        },
+        {
+          "check": "decodes_without_errors",
+          "expected": null,
+          "actual": null,
+          "ok": true
+        },
+        {
+          "check": "scene_structure",
+          "expected": [
+            "hook",
+            "product",
+            "offer",
+            "dates",
+            "price",
+            "cta"
+          ],
+          "actual": [
+            "hook",
+            "product",
+            "offer",
+            "dates",
+            "price",
+            "cta"
+          ],
+          "ok": true
+        }
+      ]
+    },
+    "expected_facts": {
+      "business": "Macny Fashion",
+      "product": "Summer dresses",
+      "dates": "8–10 January 2027",
+      "cta": "Shop this Friday",
+      "location": "Harare",
+      "website": "macny.example",
+      "original_price": "$50",
+      "discount": "30%",
+      "sale_price": "$35"
+    },
+    "facts": {
+      "required": {
+        "business": {
+          "expected": "Macny Fashion",
+          "status": "confirmed",
+          "confidence": 93.0,
+          "frames": [
+            1.8,
+            2.2,
+            3.5,
+            4.228,
+            4.6,
+            5.5,
+            6.628,
+            7.0,
+            7.5,
+            8.5
+          ],
+          "scenes": [
+            0,
+            1
+          ],
+          "critical": true,
+          "scene_legible": true
+        },
+        "cta": {
+          "expected": "Shop this Friday",
+          "status": "confirmed",
+          "confidence": 96.0,
+          "frames": [
+            14.7
+          ],
+          "scenes": [
+            5
+          ],
+          "critical": false,
+          "scene_legible": true
+        },
+        "dates": {
+          "expected": "8–10 January 2027",
+          "status": "confirmed",
+          "confidence": 95.1,
+          "frames": [
+            8.5,
+            9.028,
+            9.4
+          ],
+          "scenes": [
+            3
+          ],
+          "critical": true,
+          "scene_legible": true
+        },
+        "discount": {
+          "expected": "30%",
+          "status": "confirmed",
+          "confidence": 96.8,
+          "frames": [
+            5.5,
+            7.0
+          ],
+          "scenes": [
+            2
+          ],
+          "critical": true,
+          "scene_legible": true
+        },
+        "original_price": {
+          "expected": "$50",
+          "status": "confirmed",
+          "confidence": 96.9,
+          "frames": [
+            10.5,
+            11.7
+          ],
+          "scenes": [
+            4
+          ],
+          "critical": false,
+          "scene_legible": true
+        },
+        "product": {
+          "expected": "Summer dresses",
+          "status": "confirmed",
+          "confidence": 96.7,
+          "frames": [
+            3.5,
+            4.228,
+            4.6,
+            6.628,
+            7.0,
+            7.5
+          ],
+          "scenes": [
+            1
+          ],
+          "critical": false,
+          "scene_legible": true
+        },
+        "sale_price": {
+          "expected": "$35",
+          "status": "confirmed",
+          "confidence": 96.9,
+          "frames": [
+            10.5,
+            11.356,
+            11.7
+          ],
+          "scenes": [
+            4
+          ],
+          "critical": true,
+          "scene_legible": true
+        },
+        "website": {
+          "expected": "macny.example",
+          "status": "confirmed",
+          "confidence": 91.7,
+          "frames": [
+            13.5,
+            14.16,
+            14.7
+          ],
+          "scenes": [
+            5
+          ],
+          "critical": false,
+          "scene_legible": true
+        }
+      },
+      "contradictions": [],
+      "partial_reads": [
+        {
+          "kind": "percent",
+          "value": "0%",
+          "partial_of": "30%",
+          "frames": [
+            6.628,
+            7.0,
+            7.5
+          ],
+          "max_confidence": 92.1
+        }
+      ],
+      "extracted": {
+        "days:8-10": {
+          "frames": 3,
+          "max_confidence": 96.7
+        },
+        "money:$35": {
+          "frames": 3,
+          "max_confidence": 96.9
+        },
+        "money:$50": {
+          "frames": 2,
+          "max_confidence": 96.9
+        },
+        "percent:0%": {
+          "frames": 3,
+          "max_confidence": 92.1
+        },
+        "percent:30%": {
+          "frames": 2,
+          "max_confidence": 96.8
+        },
+        "year:2027": {
+          "frames": 3,
+          "max_confidence": 96.6
+        }
+      },
+      "ocr_min_confidence": 91.7
+    },
+    "ocr_min_confidence": 91.7,
+    "sampling": {
+      "source": "approved plan timeline + actual duration (manifest not used)",
+      "timestamps": [
+        0.5,
+        1.8,
+        2.2,
+        3.5,
+        4.228,
+        4.6,
+        5.5,
+        6.628,
+        7.0,
+        7.5,
+        8.5,
+        9.028,
+        9.4,
+        10.5,
+        11.356,
+        11.7,
+        12.5,
+        13.5,
+        14.16,
+        14.7
+      ],
+      "scene_samples": [
+        [
+          1.8,
+          0
+        ],
+        [
+          2.2,
+          0
+        ],
+        [
+          4.228,
+          1
+        ],
+        [
+          4.6,
+          1
+        ],
+        [
+          6.628,
+          2
+        ],
+        [
+          7.0,
+          2
+        ],
+        [
+          9.028,
+          3
+        ],
+        [
+          9.4,
+          3
+        ],
+        [
+          11.356,
+          4
+        ],
+        [
+          11.7,
+          4
+        ],
+        [
+          14.16,
+          5
+        ],
+        [
+          14.7,
+          5
+        ]
+      ],
+      "coverage_samples": [
+        0.5,
+        3.5,
+        5.5,
+        7.5,
+        8.5,
+        10.5,
+        12.5,
+        13.5
+      ],
+      "frames_inspected": 20,
+      "video_frames": 450,
+      "complete_coverage": false,
+      "limitation": "Sampled-frame verification: only the listed frames were inspected, not every frame. Text shown briefly between samples could be missed."
+    },
+    "verdict": "pass",
+    "category": "verified",
+    "reasons": [
+      "all mandatory checks passed"
+    ],
+    "explanation": "PASS (verified): all mandatory checks passed. Inspected 20 sampled frames (not every frame); lowest required-fact OCR confidence 91.7.",
+    "policy": {
+      "version": "sentinel-1",
+      "hash": "b7a3f125c9c16ebe55aa64142e7c65fa7c96ce475fe753b2a999a4ed75a5fc7d",
+      "thresholds": {
+        "pass_confidence": 70.0,
+        "contradiction_confidence": 85.0,
+        "contradiction_min_frames": 2,
+        "legible_confidence": 80.0
+      },
+      "samples_per_scene": 2,
+      "coverage_interval_seconds": 1.0,
+      "duration_tolerance_seconds": 0.1
+    },
+    "timings_ms": {
+      "integrity_identity": 7.2,
+      "technical": 1045.3,
+      "frame_extraction": 4174.9,
+      "ocr_and_facts": 21898.0,
+      "total": 27125.4
+    },
+    "created_at": "2026-12-27T21:16:59.045461Z"
+  }
+}

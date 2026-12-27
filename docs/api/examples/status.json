@@ -1,0 +1,88 @@
+{
+  "campaign_id": "aceac2e1-2292-4221-887f-76da7f498ff2",
+  "business": "Macny Fashion",
+  "status": "verified",
+  "stage": "awaiting_human_approval",
+  "resting": true,
+  "active_job_id": null,
+  "execution": {
+    "id": "8976b6ff-5653-4d14-9b9f-b6e2dabdf3f8",
+    "status": "awaiting_human",
+    "stage": "awaiting_human_approval",
+    "scenario": null,
+    "error": null,
+    "started_at": "2026-12-27T21:15:57.932615Z",
+    "automation_finished_at": "2026-12-27T21:16:59.275603Z",
+    "human_decision_at": null,
+    "metrics": {
+      "acknowledge_ms": 14.9,
+      "planning_total_ms": 4661.0,
+      "planning_llm_ms": 4545.2,
+      "discovery_ms": 63.7,
+      "strategy_source": "llm",
+      "render_ms": [
+        29238.2
+      ],
+      "verification_ms": [
+        27371.5
+      ],
+      "automated_total_ms": 61364.8
+    }
+  },
+  "plan": {
+    "id": "8bef7692-9bc2-4fc3-8b0d-2031623376e6",
+    "version": 1,
+    "strategy_source": "llm",
+    "reassignment": null
+  },
+  "partners": {
+    "producer": {
+      "agent_id": "a9339c5a-d11e-43ff-9d09-8f25e461696f",
+      "handle": "NOVA",
+      "reputation": 55.0,
+      "status": "active",
+      "score": 0.725,
+      "is_test_agent": false
+    },
+    "verifier": {
+      "agent_id": "511ece03-ef90-4de6-9540-9864feb5a195",
+      "handle": "SENTINEL",
+      "reputation": 50.0,
+      "status": "active",
+      "score": 0.725,
+      "is_test_agent": false
+    }
+  },
+  "artifact": {
+    "id": "05f24c36-a4ba-429a-a327-c30db4fe84bb",
+    "sha256": "adf688516d09471f04f7f84960d589fcbb853d1bad20fb067838774d8fe65a0f",
+    "template_id": "nova_daylight",
+    "verification_status": "verified",
+    "preview_url": "/api/artifacts/05f24c36-a4ba-429a-a327-c30db4fe84bb/preview"
+  },
+  "verification": {
+    "id": "27d0e9a8-6953-44e6-b194-81677627073a",
+    "verdict": "pass",
+    "category": "verified",
+    "explanation": "PASS (verified): all mandatory checks passed. Inspected 20 sampled frames (not every frame); lowest required-fact OCR confidence 91.7.",
+    "artifact_id": "05f24c36-a4ba-429a-a327-c30db4fe84bb",
+    "ocr_min_confidence": 91.7
+  },
+  "approval": {
+    "required": true,
+    "decision": null,
+    "artifact_id": null,
+    "acknowledged_uncertainty": null
+  },
+  "release": {
+    "eligible": false,
+    "released": false,
+    "url": null
+  },
+  "next_actions": [
+    "approve",
+    "reject",
+    "cancel"
+  ],
+  "last_event_id": 66
+}

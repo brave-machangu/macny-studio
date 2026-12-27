@@ -1,0 +1,274 @@
+{
+  "note": "Data payloads of named SSE events (event: <type>, id: <seq>) from one real campaign; the stream ends with event stream.end when close_on_idle=true.",
+  "events": [
+    {
+      "id": 11,
+      "event_id": "85a90c7a-344d-4e15-8a17-37966a0a9c48",
+      "campaign_id": "aceac2e1-2292-4221-887f-76da7f498ff2",
+      "timestamp": "2026-12-27T21:15:57.814338Z",
+      "type": "campaign.created",
+      "action": "campaign.created",
+      "outcome": "success",
+      "agent": {
+        "handle": "OPERATOR",
+        "agent_id": null,
+        "kind": "system",
+        "is_test_agent": false
+      },
+      "state": "submitted",
+      "stage": "created",
+      "explanation": "Campaign 'Macny Fashion – Summer dresses' v1 submitted; facts locked (sha256 78c2a0cbebe9…).",
+      "evidence_refs": [
+        "campaign:aceac2e1-2292-4221-887f-76da7f498ff2"
+      ],
+      "duration_ms": null,
+      "progress": null,
+      "data": null,
+      "hash": "5fed733c62773c198089408bce737f8bc92563da0705fb741b2968fbcceb44bb"
+    },
+    {
+      "id": 17,
+      "event_id": "c05642dc-17d3-4c89-8ec5-604109730602",
+      "campaign_id": "aceac2e1-2292-4221-887f-76da7f498ff2",
+      "timestamp": "2026-12-27T21:16:02.578931Z",
+      "type": "discovery.candidate_evaluated",
+      "action": "discovery.candidate_evaluated",
+      "outcome": "eligible",
+      "agent": {
+        "handle": "ATLAS",
+        "agent_id": "b887898a-eaff-4fa2-aeed-c1cbe2b56734",
+        "kind": "agent",
+        "is_test_agent": false
+      },
+      "state": "discovering",
+      "stage": "discovering",
+      "explanation": "NOVA for producer: rank 1, score 0.7250",
+      "evidence_refs": [
+        "discovery:4df149de-4a7b-4401-a289-72ef9bc2805d",
+        "agent:a9339c5a-d11e-43ff-9d09-8f25e461696f"
+      ],
+      "duration_ms": null,
+      "progress": null,
+      "data": {
+        "role": "producer",
+        "rank": 1,
+        "score": 0.725,
+        "factors": {
+          "fit": 1.0,
+          "reputation": 0.5,
+          "success": 0.5,
+          "workload": 1.0
+        },
+        "rejection_reasons": []
+      },
+      "hash": "fd35242fda08ac16e1d5286e223216e2aa0a927ed42ea83206ee8a9983af4fa5"
+    },
+    {
+      "id": 27,
+      "event_id": "b8530fd3-578d-4d30-923b-2de75bb5a68c",
+      "campaign_id": "aceac2e1-2292-4221-887f-76da7f498ff2",
+      "timestamp": "2026-12-27T21:16:02.589643Z",
+      "type": "discovery.partner_selected",
+      "action": "discovery.ranked",
+      "outcome": "selected",
+      "agent": {
+        "handle": "ATLAS",
+        "agent_id": "b887898a-eaff-4fa2-aeed-c1cbe2b56734",
+        "kind": "agent",
+        "is_test_agent": false
+      },
+      "state": "discovering",
+      "stage": "discovering",
+      "explanation": "ATLAS discovery for producer: 3 eligible of 10; selected NOVA (score 0.7250). Rejected: ATLAS(missing_capabilities:storyboard.create,video.render,format.9:16,style.lifestyle), MIMIC(synthetic_test_agent_excluded), QUICKCUT(synthetic_test_agent_excluded), SENTINEL(missing_capabilities:storyboard.create,video.render,format.9:16,style.lifestyle), SHILL-1(synthetic_test_agent_excluded), SHILL-2(synthetic_test_agent_excluded), SHILL-3(synthetic_test_agent_excluded).",
+      "evidence_refs": [
+        "discovery:4df149de-4a7b-4401-a289-72ef9bc2805d"
+      ],
+      "duration_ms": null,
+      "progress": null,
+      "data": {
+        "role": "producer",
+        "selected": "NOVA",
+        "eligible": 3,
+        "candidates": 10
+      },
+      "hash": "bfffc2b2a74f000b77538b1159057d765227e45762ea6a90924980631039cbaa"
+    },
+    {
+      "id": 47,
+      "event_id": "40c01961-3596-41c1-8fba-9c2e16a2becd",
+      "campaign_id": "aceac2e1-2292-4221-887f-76da7f498ff2",
+      "timestamp": "2026-12-27T21:16:31.836997Z",
+      "type": "render.completed",
+      "action": "artifact.created",
+      "outcome": "pending_verification",
+      "agent": {
+        "handle": "NOVA",
+        "agent_id": "a9339c5a-d11e-43ff-9d09-8f25e461696f",
+        "kind": "agent",
+        "is_test_agent": false
+      },
+      "state": "rendering",
+      "stage": "rendering",
+      "explanation": "NOVA produced nova_daylight video 720x1280 15.0s (1056528 bytes, sha256 adf688516d09…) in 28851 ms. Status: pending verification.",
+      "evidence_refs": [
+        "artifact:05f24c36-a4ba-429a-a327-c30db4fe84bb",
+        "render_job:1151d543-887c-4aea-8a9b-889a4f1d49b2"
+      ],
+      "duration_ms": 28851,
+      "progress": null,
+      "data": {
+        "duration_ms": 28851,
+        "stages_ms": {
+          "handshake": 45.9,
+          "creative_decisions": 58.7,
+          "encode": 28867.1,
+          "validate": 106.7,
+          "total": 29195.8
+        },
+        "template_id": "nova_daylight"
+      },
+      "hash": "2e8d00d8c7074ed0f636f87d9b0a0df8f200630785aeaa34eec9890bc97dccdc"
+    },
+    {
+      "id": 53,
+      "event_id": "2e7bbfa2-18c1-4a30-949c-b66ca2b8bf96",
+      "campaign_id": "aceac2e1-2292-4221-887f-76da7f498ff2",
+      "timestamp": "2026-12-27T21:16:59.052893Z",
+      "type": "verification.fact_checked",
+      "action": "verification.fact_checked",
+      "outcome": "confirmed",
+      "agent": {
+        "handle": "SENTINEL",
+        "agent_id": "511ece03-ef90-4de6-9540-9864feb5a195",
+        "kind": "agent",
+        "is_test_agent": false
+      },
+      "state": "verifying",
+      "stage": "verifying",
+      "explanation": "business 'Macny Fashion': confirmed (OCR confidence 93.0)",
+      "evidence_refs": [
+        "verification:27d0e9a8-6953-44e6-b194-81677627073a"
+      ],
+      "duration_ms": null,
+      "progress": {
+        "done": 1,
+        "total": 8,
+        "unit": "required facts"
+      },
+      "data": {
+        "fact": "business",
+        "expected": "Macny Fashion",
+        "status": "confirmed",
+        "confidence": 93.0,
+        "progress": {
+          "done": 1,
+          "total": 8,
+          "unit": "required facts"
+        }
+      },
+      "hash": "f1dfd350677285c57375af67710910e514efbc82586066735f61459746ad9bfe"
+    },
+    {
+      "id": 62,
+      "event_id": "8de51735-ec2d-493e-b52a-4cb0d176b31a",
+      "campaign_id": "aceac2e1-2292-4221-887f-76da7f498ff2",
+      "timestamp": "2026-12-27T21:16:59.130710Z",
+      "type": "verification.completed",
+      "action": "verification.completed",
+      "outcome": "pass",
+      "agent": {
+        "handle": "SENTINEL",
+        "agent_id": "511ece03-ef90-4de6-9540-9864feb5a195",
+        "kind": "agent",
+        "is_test_agent": false
+      },
+      "state": "verifying",
+      "stage": "verifying",
+      "explanation": "PASS (verified): all mandatory checks passed. Inspected 20 sampled frames (not every frame); lowest required-fact OCR confidence 91.7.",
+      "evidence_refs": [
+        "verification:27d0e9a8-6953-44e6-b194-81677627073a",
+        "artifact:05f24c36-a4ba-429a-a327-c30db4fe84bb",
+        "message:d215564e-06fa-4fb8-98eb-b4dac83fe2d7"
+      ],
+      "duration_ms": 27125.4,
+      "progress": null,
+      "data": {
+        "duration_ms": 27125.4,
+        "verdict": "pass",
+        "category": "verified",
+        "frames_inspected": 20,
+        "ocr_min_confidence": 91.7
+      },
+      "hash": "a5f2108437f10d39feb14441d439ed284068174a3cadebabacc15e952417ff49"
+    },
+    {
+      "id": 64,
+      "event_id": "d6cebe25-dcc9-41f3-ab12-4ed49d7c0290",
+      "campaign_id": "aceac2e1-2292-4221-887f-76da7f498ff2",
+      "timestamp": "2026-12-27T21:16:59.237855Z",
+      "type": "reputation.updated",
+      "action": "reputation.changed",
+      "outcome": "QA_PASS",
+      "agent": {
+        "handle": "REPUTATION",
+        "agent_id": null,
+        "kind": "system",
+        "is_test_agent": false
+      },
+      "state": "verified",
+      "stage": "awaiting_human_approval",
+      "explanation": "NOVA 50 → 55 (+5, QA_PASS): artifact passed independent verification",
+      "evidence_refs": [
+        "verification:27d0e9a8-6953-44e6-b194-81677627073a",
+        "reputation:a7dccf63-20d4-474c-acfb-d714d0bc9aa5"
+      ],
+      "duration_ms": null,
+      "progress": null,
+      "data": {
+        "agent": "NOVA",
+        "agent_id": "a9339c5a-d11e-43ff-9d09-8f25e461696f",
+        "rule_id": "QA_PASS",
+        "previous_score": 50.0,
+        "new_score": 55.0,
+        "delta": 5.0,
+        "evidence": "verification:27d0e9a8-6953-44e6-b194-81677627073a"
+      },
+      "hash": "a89c0896917ec459b8ce93cc7a7bf9e023db5c5a8b3e6556d48775bf19473c08"
+    },
+    {
+      "id": 65,
+      "event_id": "10629453-685b-4569-a2eb-ef3cf7c01b95",
+      "campaign_id": "aceac2e1-2292-4221-887f-76da7f498ff2",
+      "timestamp": "2026-12-27T21:16:59.260405Z",
+      "type": "approval.requested",
+      "action": "approval.requested",
+      "outcome": "waiting",
+      "agent": {
+        "handle": "ATLAS",
+        "agent_id": "b887898a-eaff-4fa2-aeed-c1cbe2b56734",
+        "kind": "agent",
+        "is_test_agent": false
+      },
+      "state": "verified",
+      "stage": "awaiting_human_approval",
+      "explanation": "Verified artifact awaits an explicit human decision; nothing is released automatically.",
+      "evidence_refs": [
+        "verification:27d0e9a8-6953-44e6-b194-81677627073a",
+        "artifact:05f24c36-a4ba-429a-a327-c30db4fe84bb"
+      ],
+      "duration_ms": null,
+      "progress": null,
+      "data": {
+        "state": "verified",
+        "artifact_id": "05f24c36-a4ba-429a-a327-c30db4fe84bb",
+        "artifact_sha256": "adf688516d09471f04f7f84960d589fcbb853d1bad20fb067838774d8fe65a0f"
+      },
+      "hash": "1cd2d1294b5d6b01290b3c1b510ea9ccfe7efa8b9a069b20be3ad3fab0181358"
+    }
+  ],
+  "stream_end": {
+    "last_event_id": 66,
+    "state": "verified",
+    "reason": "idle"
+  }
+}

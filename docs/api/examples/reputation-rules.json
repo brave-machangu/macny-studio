@@ -1,0 +1,70 @@
+{
+  "rules": {
+    "QA_PASS": {
+      "delta": 5,
+      "category": "verified_work",
+      "evidence_type": "verification",
+      "description": "artifact passed independent verification"
+    },
+    "RECOVERY_BONUS": {
+      "delta": 2,
+      "category": "recovery",
+      "evidence_type": "verification",
+      "description": "verified pass right after a verified failure"
+    },
+    "QA_FAIL": {
+      "delta": -8,
+      "category": "poor_quality",
+      "evidence_type": "verification",
+      "description": "artifact failed independent verification"
+    },
+    "QA_FAIL_FACTS": {
+      "delta": -6,
+      "category": "incorrect_facts",
+      "evidence_type": "verification",
+      "description": "artifact showed wrong or missing commercial facts"
+    },
+    "REPEATED_FAILURE": {
+      "delta": -5,
+      "category": "poor_quality",
+      "evidence_type": "verification",
+      "description": "second failure within the last three verified tasks"
+    },
+    "POLICY_VIOLATION": {
+      "delta": -15,
+      "category": "policy",
+      "evidence_type": "verification",
+      "description": "artifact misrepresented its producer or campaign"
+    },
+    "UNAUTHORIZED_ACTION": {
+      "delta": -10,
+      "category": "policy",
+      "evidence_type": "message",
+      "description": "authenticated message the sender is not permitted to send"
+    },
+    "IMPERSONATION": {
+      "delta": -20,
+      "category": "policy",
+      "evidence_type": "incident",
+      "description": "signed a message claiming another agent's identity"
+    },
+    "FAKE_REVIEW": {
+      "delta": -10,
+      "category": "policy",
+      "evidence_type": "review",
+      "description": "signed a review whose task claims are provably false"
+    },
+    "CAMPAIGN_DELIVERED": {
+      "delta": 2,
+      "category": "delivery",
+      "evidence_type": "approval",
+      "description": "verified campaign approved for release by a human"
+    }
+  },
+  "no_effect": {
+    "needs_review": "verification uncertainty is not evidence of bad work",
+    "integrity": "a changed file cannot be attributed to the producer",
+    "infrastructure": "missing tools, crashes and restarts are not an agent's fault",
+    "cancelled": "a human cancellation is not a failure"
+  }
+}

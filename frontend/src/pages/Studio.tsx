@@ -1,0 +1,441 @@
+import { ArrowRight, Lock, Play, Plus, Sparkles, Trash2 } from "lucide-react";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { api, ApiError } from "../api/client";
+import type { Campaign, CampaignCreate } from "../api/types";
+import { Badge, Button, cx, Empty, ErrorNotice, KeyValue, Loading, Mono, Notice, PageHeader, Section, Table } from "../components/ui";
+import demoBrief from "../data/demoBrief.json";
+import { stageSummary } from "../lib/events";
+import { formatDateTime, shortHash } from "../lib/format";
+import { useAsync } from "../lib/hooks";
+
+type Form = {
+  business_name: string;
+  location: string;
+  product: string;
+  objective: CampaignCreate["objective"];
+  target_audience: string;
+  creative_style: NonNullable<CampaignCreate["creative_style"]>;
+  currency: NonNullable<CampaignCreate["currency"]>;
+  original_price: string;
+  discount_percent: string;
+  sale_price: string;
+  start_date: string;
+  end_date: string;
+  call_to_action: string;
+  website: string;
+  duration_seconds: "15" | "20" | "30";
+  video_format: NonNullable<CampaignCreate["video_format"]>;
+  brand_colors: string[];
+};
+
+const EMPTY: Form = {
+  business_name: "",
+  location: "",
+  product: "",
+  objective: "product_promotion",
+  target_audience: "",
+  creative_style: "lifestyle",
+  currency: "USD",
+  original_price: "",
+  discount_percent: "",
+  sale_price: "",
+  start_date: "",
+  end_date: "",
+  call_to_action: "",
+  website: "",
+  duration_seconds: "15",
+  video_format: "9:16",
+  brand_colors: ["#047857"],
+};
+
+/** The exact brief used by the backend demos (backend/app/campaigns/demo.py, parity-tested). */
+function demoForm(): Form {
+  const d = demoBrief as Record<string, unknown>;
+  const s = (k: string) => (d[k] === null || d[k] === undefined ? "" : String(d[k]));
+  return {
+    ...EMPTY,
+    business_name: s("business_name"),
+    location: s("location"),
+    product: s("product"),
+    objective: s("objective") as Form["objective"],
+    target_audience: s("target_audience"),
+    creative_style: s("creative_style") as Form["creative_style"],
+    currency: s("currency") as Form["currency"],
+    original_price: s("original_price"),
+    discount_percent: s("discount_percent"),
+    sale_price: s("sale_price"),
+    start_date: s("start_date"),
+    end_date: s("end_date"),
+    call_to_action: s("call_to_action"),
+    website: s("website"),
+    duration_seconds: s("duration_seconds") as Form["duration_seconds"],
+    video_format: s("video_format") as Form["video_format"],
+    brand_colors: (d.brand_colors as string[]) ?? EMPTY.brand_colors,
+  };
+}
+
+function toBrief(f: Form): CampaignCreate {
+  const opt = (v: string) => (v.trim() === "" ? null : v.trim());
+  return {
+    business_name: f.business_name.trim(),
+    location: opt(f.location),
+    product: f.product.trim(),
+    objective: f.objective,
+    target_audience: f.target_audience.trim(),
+    brand_colors: f.brand_colors,
+    currency: f.currency,
+    original_price: opt(f.original_price),
+    discount_percent: opt(f.discount_percent),
+    sale_price: opt(f.sale_price),
+    start_date: f.start_date,
+    end_date: f.end_date,
+    call_to_action: f.call_to_action.trim(),
+    website: opt(f.website),
+    duration_seconds: Number(f.duration_seconds) as 15 | 20 | 30,
+    video_format: f.video_format,
+    creative_style: f.creative_style,
+  };
+}
+
+function Field({ label, name, error, hint, children }: { label: string; name: string; error?: string; hint?: string; children: ReactNode }) {
+  return (
+    <div>
+      <label htmlFor={name} className="mb-1 block text-xs font-medium text-text">
+        {label}
+      </label>
+      {children}
+      {hint && !error && <p className="mt-1 text-[11px] text-faint">{hint}</p>}
+      {error && (
+        <p id={`${name}-error`} className="mt-1 text-xs text-red-700">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+const inputClass = (invalid: boolean) =>
+  cx(
+    "w-full rounded-md border bg-white px-2.5 py-1.5 text-sm text-text placeholder:text-faint focus:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+    invalid ? "border-red-400" : "border-line-strong",
+  );
+
+function BriefForm({ onCreated }: { onCreated: (c: Campaign) => void }) {
+  const [form, setForm] = useState<Form>(EMPTY);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [general, setGeneral] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+
+  const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((f) => ({ ...f, [key]: value }));
+  const text = (key: keyof Form, props: Record<string, unknown> = {}) => ({
+    id: key,
+    name: key,
+    value: form[key] as string,
+    onChange: (e: { target: { value: string } }) => set(key, e.target.value as never),
+    "aria-invalid": Boolean(errors[key]),
+    "aria-describedby": errors[key] ? `${key}-error` : undefined,
+    className: inputClass(Boolean(errors[key])),
+    ...props,
+  });
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setErrors({});
+    setGeneral(null);
+    try {
+      onCreated(await api.createCampaign(toBrief(form)));
+    } catch (err) {
+      if (err instanceof ApiError && err.fieldErrors.length) {
+        const byField: Record<string, string> = {};
+        const unplaced: string[] = [];
+        for (const fe of err.fieldErrors) {
+          const field = typeof fe.loc[1] === "string" ? fe.loc[1] : null;
+          if (field && field in form) byField[field] = fe.msg.replace(/^Value error, /, "");
+          else unplaced.push(fe.msg.replace(/^Value error, /, ""));
+        }
+        setErrors(byField);
+        if (unplaced.length) setGeneral(new Error(unplaced.join(" ")));
+      } else {
+        setGeneral(err);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-muted">
+          Facts entered here (prices, discount, dates, call to action) are locked on submission. The AI can only choose
+          creative structure; code inserts every fact.
+        </p>
+        <Button type="button" variant="secondary" icon={<Sparkles className="size-4" aria-hidden />} onClick={() => { setForm(demoForm()); setErrors({}); setGeneral(null); }}>
+          Load Macny Fashion demo
+        </Button>
+      </div>
+
+      <fieldset className="grid gap-4 sm:grid-cols-2">
+        <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-faint">Business</legend>
+        <Field label="Business name" name="business_name" error={errors.business_name}>
+          <input {...text("business_name", { required: true, maxLength: 60 })} />
+        </Field>
+        <Field label="Location (optional)" name="location" error={errors.location}>
+          <input {...text("location", { maxLength: 60 })} />
+        </Field>
+        <Field label="Product" name="product" error={errors.product}>
+          <input {...text("product", { required: true, maxLength: 60 })} />
+        </Field>
+        <Field label="Website (optional)" name="website" error={errors.website} hint="Synthetic demos use .example domains">
+          <input {...text("website", { maxLength: 80 })} />
+        </Field>
+        <Field label="Objective" name="objective" error={errors.objective}>
+          <select {...text("objective")}>
+            <option value="product_promotion">Product promotion</option>
+            <option value="seasonal_sale">Seasonal sale</option>
+            <option value="brand_awareness">Brand awareness</option>
+            <option value="event_promotion">Event promotion</option>
+          </select>
+        </Field>
+        <Field label="Target audience" name="target_audience" error={errors.target_audience}>
+          <input {...text("target_audience", { required: true, maxLength: 160 })} />
+        </Field>
+      </fieldset>
+
+      <fieldset className="grid gap-4 sm:grid-cols-4">
+        <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-faint">Offer (locked facts)</legend>
+        <Field label="Currency" name="currency" error={errors.currency}>
+          <select {...text("currency")}>
+            {["USD", "EUR", "GBP", "ZAR", "ZWG"].map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Original price" name="original_price" error={errors.original_price}>
+          <input {...text("original_price", { inputMode: "decimal", placeholder: "e.g. 50" })} />
+        </Field>
+        <Field label="Discount %" name="discount_percent" error={errors.discount_percent}>
+          <input {...text("discount_percent", { inputMode: "decimal", placeholder: "e.g. 30" })} />
+        </Field>
+        <Field label="Final price" name="sale_price" error={errors.sale_price} hint="Leave blank to compute; must match if given">
+          <input {...text("sale_price", { inputMode: "decimal", placeholder: "e.g. 35" })} />
+        </Field>
+        <Field label="Start date" name="start_date" error={errors.start_date}>
+          <input type="date" {...text("start_date", { required: true })} />
+        </Field>
+        <Field label="End date" name="end_date" error={errors.end_date}>
+          <input type="date" {...text("end_date", { required: true })} />
+        </Field>
+        <div className="sm:col-span-2">
+          <Field label="Call to action" name="call_to_action" error={errors.call_to_action} hint="Weekday names must fall within the campaign dates">
+            <input {...text("call_to_action", { required: true, maxLength: 60 })} />
+          </Field>
+        </div>
+      </fieldset>
+
+      <fieldset className="grid gap-4 sm:grid-cols-4">
+        <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-faint">Creative</legend>
+        <Field label="Creative style" name="creative_style" error={errors.creative_style} hint="Discovery picks the producer; nothing is hardcoded">
+          <select {...text("creative_style")}>
+            <option value="lifestyle">Lifestyle</option>
+            <option value="product_showcase">Product showcase</option>
+            <option value="bold_typography">Bold typography</option>
+          </select>
+        </Field>
+        <Field label="Duration" name="duration_seconds" error={errors.duration_seconds}>
+          <select {...text("duration_seconds")}>
+            <option value="15">15 seconds</option>
+            <option value="20">20 seconds</option>
+            <option value="30">30 seconds</option>
+          </select>
+        </Field>
+        <Field label="Video format" name="video_format" error={errors.video_format}>
+          <select {...text("video_format")}>
+            <option value="9:16">9:16 portrait</option>
+            <option value="16:9">16:9 landscape</option>
+          </select>
+        </Field>
+        <div>
+          <span className="mb-1 block text-xs font-medium text-text" id="brand-colors-label">
+            Brand colours (1–4)
+          </span>
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-labelledby="brand-colors-label">
+            {form.brand_colors.map((c, i) => (
+              <span key={i} className="flex items-center gap-1">
+                <input
+                  type="color"
+                  aria-label={`Brand colour ${i + 1}`}
+                  value={c}
+                  onChange={(e) => set("brand_colors", form.brand_colors.map((x, j) => (j === i ? e.target.value.toUpperCase() : x)))}
+                  className="h-8 w-9 cursor-pointer rounded border border-line-strong bg-white p-0.5"
+                />
+                {form.brand_colors.length > 1 && (
+                  <button type="button" aria-label={`Remove colour ${i + 1}`} className="text-faint hover:text-red-700" onClick={() => set("brand_colors", form.brand_colors.filter((_, j) => j !== i))}>
+                    <Trash2 className="size-3.5" aria-hidden />
+                  </button>
+                )}
+              </span>
+            ))}
+            {form.brand_colors.length < 4 && (
+              <button type="button" aria-label="Add brand colour" className="rounded border border-dashed border-line-strong p-1.5 text-muted hover:text-text" onClick={() => set("brand_colors", [...form.brand_colors, "#1D3557"])}>
+                <Plus className="size-3.5" aria-hidden />
+              </button>
+            )}
+          </div>
+          {errors.brand_colors && <p className="mt-1 text-xs text-red-700">{errors.brand_colors}</p>}
+        </div>
+      </fieldset>
+
+      <ErrorNotice error={general} title="The brief was not accepted" />
+      <div className="flex justify-end">
+        <Button type="submit" variant="primary" busy={busy} icon={<Lock className="size-4" aria-hidden />}>
+          Submit brief and lock facts
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function FactsReview({ campaign, onBack }: { campaign: Campaign; onBack: () => void }) {
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const f = campaign.facts.formatted;
+
+  async function start() {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.run(campaign.id);
+      navigate(`/campaigns/${campaign.id}`);
+    } catch (err) {
+      setError(err);
+      setBusy(false);
+    }
+  }
+
+  const running = error instanceof ApiError && error.status === 409;
+  return (
+    <Section
+      title="Review locked facts"
+      description="The backend stored these facts and their SHA-256. ATLAS, the producer and SENTINEL all work from this record."
+      actions={<Badge tone="success">{campaign.locked ? "Locked" : "Unlocked"}</Badge>}
+    >
+      <div className="grid gap-6 lg:grid-cols-2">
+        <KeyValue
+          items={[
+            ["Business", f.business ?? "—"],
+            ["Product", f.product ?? "—"],
+            ["Location", f.location ?? "—"],
+            ["Discount", f.discount ?? "—"],
+            ["Price", f.sale_price ? `${f.sale_price} (was ${f.original_price ?? "—"})` : "—"],
+            ["Dates", f.dates ?? "—"],
+            ["Call to action", f.cta ?? "—"],
+            ["Website", f.website ?? "—"],
+            ["Format", `${campaign.video_format} · ${campaign.duration_seconds} s · ${campaign.creative_style.replace("_", " ")}`],
+            ["Facts SHA-256", <Mono key="sha" title={campaign.facts.sha256}>{shortHash(campaign.facts.sha256, 24)}</Mono>],
+          ]}
+        />
+        <div>
+          <p className="mb-2 text-xs font-medium text-muted">Approved claims (the only commercial statements allowed on screen)</p>
+          <ul className="space-y-1 text-sm">
+            {campaign.facts.approved_claims.map((c) => (
+              <li key={c} className="rounded border border-line bg-stone-50 px-2 py-1">
+                {c}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <div className="mt-5 space-y-3">
+        <ErrorNotice error={error} title={running ? "This campaign is already running" : "Could not start execution"} />
+        {running && (
+          <Link className="text-sm text-brand underline" to={`/campaigns/${campaign.id}`}>
+            Open the running campaign
+          </Link>
+        )}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button onClick={onBack}>Edit as a new brief</Button>
+          <Button variant="primary" busy={busy} onClick={start} icon={<Play className="size-4" aria-hidden />}>
+            Start autonomous execution
+          </Button>
+        </div>
+      </div>
+    </Section>
+  );
+}
+
+function RecentCampaigns() {
+  const { data, error, loading } = useAsync(() => api.campaigns(), [], { poll: true, intervalMs: 10000 });
+  return (
+    <Section title="Campaigns" description="Every campaign in this local database. Open one to watch or replay it.">
+      {loading && !data && <Loading />}
+      <ErrorNotice error={error} />
+      {data && data.length === 0 && <Empty title="No campaigns yet">Submit a brief to create the first one.</Empty>}
+      {data && data.length > 0 && (
+        <Table caption="Campaigns">
+          <thead>
+            <tr>
+              <th>Campaign</th>
+              <th>Status</th>
+              <th>Created</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {[...data].reverse().slice(0, 12).map((c) => {
+              const s = stageSummary(c.status);
+              return (
+                <tr key={c.id}>
+                  <td>
+                    <span className="font-medium">{String(c.facts.canonical.business_name ?? "—")}</span>
+                    <span className="text-muted"> · {String(c.facts.canonical.product ?? "")}</span>
+                  </td>
+                  <td>
+                    <Badge tone={s.tone}>{s.label}</Badge>
+                  </td>
+                  <td className="whitespace-nowrap text-muted">{formatDateTime(c.created_at)}</td>
+                  <td className="text-right">
+                    <Link className="inline-flex items-center gap-1 text-brand hover:underline" to={`/campaigns/${c.id}`}>
+                      Open <ArrowRight className="size-3.5" aria-hidden />
+                    </Link>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </Table>
+      )}
+    </Section>
+  );
+}
+
+export default function Studio() {
+  const [created, setCreated] = useState<Campaign | null>(null);
+  return (
+    <>
+      <PageHeader
+        title="Campaign Studio"
+        description="Submit a marketing brief. ATLAS plans it, discovers a producer and a verifier by capability, the producer renders a real MP4, SENTINEL verifies it against these facts, and you decide."
+      />
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="space-y-6">
+          {created ? (
+            <FactsReview campaign={created} onBack={() => setCreated(null)} />
+          ) : (
+            <Section title="New campaign brief">
+              <BriefForm onCreated={setCreated} />
+            </Section>
+          )}
+          <Notice>
+            Synthetic businesses only. Everything runs on this machine: the local LLM (Ollama), FFmpeg and Tesseract. Nothing
+            is posted or published.
+          </Notice>
+        </div>
+        <RecentCampaigns />
+      </div>
+    </>
+  );
+}

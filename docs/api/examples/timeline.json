@@ -1,0 +1,89 @@
+{
+  "campaign_id": "aceac2e1-2292-4221-887f-76da7f498ff2",
+  "after": 0,
+  "count": 3,
+  "next_after": 13,
+  "events": [
+    {
+      "id": 11,
+      "event_id": "85a90c7a-344d-4e15-8a17-37966a0a9c48",
+      "campaign_id": "aceac2e1-2292-4221-887f-76da7f498ff2",
+      "timestamp": "2026-12-27T21:15:57.814338Z",
+      "type": "campaign.created",
+      "action": "campaign.created",
+      "outcome": "success",
+      "agent": {
+        "handle": "OPERATOR",
+        "agent_id": null,
+        "kind": "system",
+        "is_test_agent": false
+      },
+      "state": "submitted",
+      "stage": "created",
+      "explanation": "Campaign 'Macny Fashion – Summer dresses' v1 submitted; facts locked (sha256 78c2a0cbebe9…).",
+      "evidence_refs": [
+        "campaign:aceac2e1-2292-4221-887f-76da7f498ff2"
+      ],
+      "duration_ms": null,
+      "progress": null,
+      "data": null,
+      "hash": "5fed733c62773c198089408bce737f8bc92563da0705fb741b2968fbcceb44bb"
+    },
+    {
+      "id": 12,
+      "event_id": "cf60138a-a01a-4733-b04e-e7c4be325984",
+      "campaign_id": "aceac2e1-2292-4221-887f-76da7f498ff2",
+      "timestamp": "2026-12-27T21:15:57.936637Z",
+      "type": "campaign.started",
+      "action": "campaign.started",
+      "outcome": "running",
+      "agent": {
+        "handle": "OPERATOR",
+        "agent_id": null,
+        "kind": "system",
+        "is_test_agent": false
+      },
+      "state": "submitted",
+      "stage": "created",
+      "explanation": "Orchestrated execution started from 'submitted' (next step: plan).",
+      "evidence_refs": [
+        "execution:8976b6ff-5653-4d14-9b9f-b6e2dabdf3f8",
+        "campaign:aceac2e1-2292-4221-887f-76da7f498ff2"
+      ],
+      "duration_ms": null,
+      "progress": null,
+      "data": {
+        "state": "submitted",
+        "execution_id": "8976b6ff-5653-4d14-9b9f-b6e2dabdf3f8"
+      },
+      "hash": "861fef3a9f2719cafa1bab3925a92de3784a62549919ccd3fd988dfa34801af0"
+    },
+    {
+      "id": 13,
+      "event_id": "46af4083-f495-47fb-97df-16675b0c81f8",
+      "campaign_id": "aceac2e1-2292-4221-887f-76da7f498ff2",
+      "timestamp": "2026-12-27T21:15:57.959020Z",
+      "type": "atlas.planning_started",
+      "action": "atlas.planning_started",
+      "outcome": "running",
+      "agent": {
+        "handle": "ATLAS",
+        "agent_id": "b887898a-eaff-4fa2-aeed-c1cbe2b56734",
+        "kind": "agent",
+        "is_test_agent": false
+      },
+      "state": "planning",
+      "stage": "planning",
+      "explanation": "ATLAS started the creative strategy with the local LLM (facts are locked).",
+      "evidence_refs": [
+        "execution:8976b6ff-5653-4d14-9b9f-b6e2dabdf3f8"
+      ],
+      "duration_ms": null,
+      "progress": null,
+      "data": {
+        "state": "planning"
+      },
+      "hash": "80c62cb818f64c9de7556e813f5583cc0f2b3568d40ea0d14046a530e2a6cfe6"
+    }
+  ]
+}

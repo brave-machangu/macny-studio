@@ -1,0 +1,4151 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "MACNY Studio",
+  "version": "0.1.0"
+ },
+ "paths": {
+  "/health": {
+   "get": {
+    "tags": [
+     "system"
+    ],
+    "summary": "Health",
+    "operationId": "health_health_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HealthOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/agents": {
+   "get": {
+    "tags": [
+     "agents"
+    ],
+    "summary": "List Agents",
+    "operationId": "list_agents_api_agents_get",
+    "parameters": [
+     {
+      "name": "include_test",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "description": "Include synthetic adversarial test agents",
+       "default": true,
+       "title": "Include Test"
+      },
+      "description": "Include synthetic adversarial test agents"
+     },
+     {
+      "name": "capability",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Capability"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/AgentOut"
+         },
+         "title": "Response List Agents Api Agents Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/agents/{agent_ref}": {
+   "get": {
+    "tags": [
+     "agents"
+    ],
+    "summary": "Get Agent",
+    "description": "Look up an agent by id, or by handle (case-insensitive).",
+    "operationId": "get_agent_api_agents__agent_ref__get",
+    "parameters": [
+     {
+      "name": "agent_ref",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Agent Ref"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AgentOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/events": {
+   "get": {
+    "tags": [
+     "events"
+    ],
+    "summary": "List Events",
+    "operationId": "list_events_api_events_get",
+    "parameters": [
+     {
+      "name": "after_seq",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "After Seq"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 500,
+       "minimum": 1,
+       "default": 100,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "campaign_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Campaign Id"
+      }
+     },
+     {
+      "name": "actor",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Actor"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EventPage"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/events/verify": {
+   "get": {
+    "tags": [
+     "events"
+    ],
+    "summary": "Verify Events",
+    "operationId": "verify_events_api_events_verify_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChainVerifyOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/campaigns": {
+   "get": {
+    "tags": [
+     "campaigns"
+    ],
+    "summary": "List All",
+    "operationId": "list_all_api_campaigns_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/CampaignOut"
+         },
+         "type": "array",
+         "title": "Response List All Api Campaigns Get"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "campaigns"
+    ],
+    "summary": "Create",
+    "operationId": "create_api_campaigns_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CampaignCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/campaigns/{campaign_id}": {
+   "get": {
+    "tags": [
+     "campaigns"
+    ],
+    "summary": "Get One",
+    "operationId": "get_one_api_campaigns__campaign_id__get",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Campaign Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "patch": {
+    "tags": [
+     "campaigns"
+    ],
+    "summary": "Edit",
+    "description": "Facts of submitted campaigns are immutable: the attempt is refused and recorded.",
+    "operationId": "edit_api_campaigns__campaign_id__patch",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Campaign Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CampaignEditRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "409": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/campaigns/{campaign_id}/versions": {
+   "post": {
+    "tags": [
+     "campaigns"
+    ],
+    "summary": "New Version",
+    "operationId": "new_version_api_campaigns__campaign_id__versions_post",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Campaign Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CampaignVersionCreate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/campaigns/{campaign_id}/plan": {
+   "post": {
+    "tags": [
+     "campaigns"
+    ],
+    "summary": "Plan",
+    "description": "Plan with ATLAS. ``scenario=bad_work`` is the controlled incorrect-work demo: only\nsynthetic test agents are eligible as producer (labelled in the plan and the ledger).",
+    "operationId": "plan_api_campaigns__campaign_id__plan_post",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Campaign Id"
+      }
+     },
+     {
+      "name": "scenario",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "bad_work",
+          "probation"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Scenario"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlanOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "campaigns"
+    ],
+    "summary": "Get Plan",
+    "operationId": "get_plan_api_campaigns__campaign_id__plan_get",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Campaign Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlanOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/discovery/preview": {
+   "post": {
+    "tags": [
+     "discovery"
+    ],
+    "summary": "Preview",
+    "description": "Read-only ranking (nothing is assigned). The query itself is recorded for audit.",
+    "operationId": "preview_api_discovery_preview_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DiscoveryPreviewIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DiscoveryOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/campaigns/{campaign_id}/render": {
+   "post": {
+    "tags": [
+     "production"
+    ],
+    "summary": "Start Render",
+    "description": "Queue rendering by the producer that discovery selected in the current plan.",
+    "operationId": "start_render_api_campaigns__campaign_id__render_post",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Campaign Id"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RenderJobOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/render-jobs/{job_id}": {
+   "get": {
+    "tags": [
+     "production"
+    ],
+    "summary": "Get Job",
+    "operationId": "get_job_api_render_jobs__job_id__get",
+    "parameters": [
+     {
+      "name": "job_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Job Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RenderJobOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/campaigns/{campaign_id}/artifacts": {
+   "get": {
+    "tags": [
+     "production"
+    ],
+    "summary": "List Artifacts",
+    "operationId": "list_artifacts_api_campaigns__campaign_id__artifacts_get",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Campaign Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/ArtifactOut"
+         },
+         "title": "Response List Artifacts Api Campaigns  Campaign Id  Artifacts Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/artifacts/{artifact_id}": {
+   "get": {
+    "tags": [
+     "production"
+    ],
+    "summary": "Get Artifact",
+    "operationId": "get_artifact_api_artifacts__artifact_id__get",
+    "parameters": [
+     {
+      "name": "artifact_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Artifact Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ArtifactOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/artifacts/{artifact_id}/preview": {
+   "get": {
+    "tags": [
+     "production"
+    ],
+    "summary": "Preview",
+    "description": "Stream the MP4 for review. Marked unverified; integrity is re-checked before serving.",
+    "operationId": "preview_api_artifacts__artifact_id__preview_get",
+    "parameters": [
+     {
+      "name": "artifact_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Artifact Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/campaigns/{campaign_id}/cancel": {
+   "post": {
+    "tags": [
+     "production"
+    ],
+    "summary": "Cancel",
+    "description": "Idempotent: stops planning/discovery/render/verification/reassignment work; a repeated\nrequest returns 200 with ``already_cancelled``.",
+    "operationId": "cancel_api_campaigns__campaign_id__cancel_post",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Campaign Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/CancelIn"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Cancel Api Campaigns  Campaign Id  Cancel Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/artifacts/{artifact_id}/verify": {
+   "post": {
+    "tags": [
+     "verification"
+    ],
+    "summary": "Request Verification",
+    "description": "Queue SENTINEL for an artifact awaiting verification (normally automatic).",
+    "operationId": "request_verification_api_artifacts__artifact_id__verify_post",
+    "parameters": [
+     {
+      "name": "artifact_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Artifact Id"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Request Verification Api Artifacts  Artifact Id  Verify Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/verification-jobs/{job_id}": {
+   "get": {
+    "tags": [
+     "verification"
+    ],
+    "summary": "Get Verification Job",
+    "operationId": "get_verification_job_api_verification_jobs__job_id__get",
+    "parameters": [
+     {
+      "name": "job_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Job Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VerificationJobOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/verifications/{verification_id}": {
+   "get": {
+    "tags": [
+     "verification"
+    ],
+    "summary": "Get Verification",
+    "operationId": "get_verification_api_verifications__verification_id__get",
+    "parameters": [
+     {
+      "name": "verification_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Verification Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VerificationOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/artifacts/{artifact_id}/verifications": {
+   "get": {
+    "tags": [
+     "verification"
+    ],
+    "summary": "Artifact Verifications",
+    "operationId": "artifact_verifications_api_artifacts__artifact_id__verifications_get",
+    "parameters": [
+     {
+      "name": "artifact_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Artifact Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/VerificationOut"
+         },
+         "title": "Response Artifact Verifications Api Artifacts  Artifact Id  Verifications Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/campaigns/{campaign_id}/approval": {
+   "post": {
+    "tags": [
+     "verification"
+    ],
+    "summary": "Approve",
+    "operationId": "approve_api_campaigns__campaign_id__approval_post",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Campaign Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ApprovalIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Approve Api Campaigns  Campaign Id  Approval Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/artifacts/{artifact_id}/release": {
+   "get": {
+    "tags": [
+     "verification"
+    ],
+    "summary": "Release",
+    "operationId": "release_api_artifacts__artifact_id__release_get",
+    "parameters": [
+     {
+      "name": "artifact_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Artifact Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/agents/{agent_ref}/reputation": {
+   "get": {
+    "tags": [
+     "verification"
+    ],
+    "summary": "Agent Reputation",
+    "operationId": "agent_reputation_api_agents__agent_ref__reputation_get",
+    "parameters": [
+     {
+      "name": "agent_ref",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Agent Ref"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Agent Reputation Api Agents  Agent Ref  Reputation Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/agents/{agent_ref}/reputation/verify": {
+   "get": {
+    "tags": [
+     "verification"
+    ],
+    "summary": "Verify Reputation",
+    "operationId": "verify_reputation_api_agents__agent_ref__reputation_verify_get",
+    "parameters": [
+     {
+      "name": "agent_ref",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Agent Ref"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Verify Reputation Api Agents  Agent Ref  Reputation Verify Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/reputation/rules": {
+   "get": {
+    "tags": [
+     "verification"
+    ],
+    "summary": "Reputation Rules",
+    "operationId": "reputation_rules_api_reputation_rules_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Reputation Rules Api Reputation Rules Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/agents/{agent_ref}/suspend": {
+   "post": {
+    "tags": [
+     "verification"
+    ],
+    "summary": "Suspend",
+    "operationId": "suspend_api_agents__agent_ref__suspend_post",
+    "parameters": [
+     {
+      "name": "agent_ref",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Agent Ref"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReasonIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/agents/{agent_ref}/reinstate": {
+   "post": {
+    "tags": [
+     "verification"
+    ],
+    "summary": "Reinstate",
+    "description": "Human review lifts a suspension. It never edits the score: a reinstated agent with a low\nscore is still filtered by discovery's minimum reputation until it earns verified work.",
+    "operationId": "reinstate_api_agents__agent_ref__reinstate_post",
+    "parameters": [
+     {
+      "name": "agent_ref",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Agent Ref"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReasonIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/campaigns/{campaign_id}/run": {
+   "post": {
+    "tags": [
+     "orchestration"
+    ],
+    "summary": "Run",
+    "description": "Start the whole workflow asynchronously; returns immediately with the execution id.\nStops at the human approval gate. 409 for duplicates or non-runnable states.",
+    "operationId": "run_api_campaigns__campaign_id__run_post",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Campaign Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/RunIn"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Run Api Campaigns  Campaign Id  Run Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/executions/{execution_id}": {
+   "get": {
+    "tags": [
+     "orchestration"
+    ],
+    "summary": "Get Execution",
+    "operationId": "get_execution_api_executions__execution_id__get",
+    "parameters": [
+     {
+      "name": "execution_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Execution Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Get Execution Api Executions  Execution Id  Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/campaigns/{campaign_id}/status": {
+   "get": {
+    "tags": [
+     "orchestration"
+    ],
+    "summary": "Status",
+    "description": "Everything a dashboard needs in one call (all values read from stored rows).",
+    "operationId": "status_api_campaigns__campaign_id__status_get",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Campaign Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Status Api Campaigns  Campaign Id  Status Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/campaigns/{campaign_id}/timeline": {
+   "get": {
+    "tags": [
+     "orchestration"
+    ],
+    "summary": "Timeline",
+    "description": "Historical events in order, in exactly the shape the stream sends (for recovery).",
+    "operationId": "timeline_api_campaigns__campaign_id__timeline_get",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Campaign Id"
+      }
+     },
+     {
+      "name": "after",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "After"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 2000,
+       "minimum": 1,
+       "default": 500,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Timeline Api Campaigns  Campaign Id  Timeline Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/campaigns/{campaign_id}/events/stream": {
+   "get": {
+    "tags": [
+     "orchestration"
+    ],
+    "summary": "Stream",
+    "operationId": "stream_api_campaigns__campaign_id__events_stream_get",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Campaign Id"
+      }
+     },
+     {
+      "name": "after",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "description": "resume after this event id",
+       "default": 0,
+       "title": "After"
+      },
+      "description": "resume after this event id"
+     },
+     {
+      "name": "follow",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "description": "false: send history and close",
+       "default": true,
+       "title": "Follow"
+      },
+      "description": "false: send history and close"
+     },
+     {
+      "name": "close_on_idle",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "description": "close once no automated work is pending",
+       "default": false,
+       "title": "Close On Idle"
+      },
+      "description": "close once no automated work is pending"
+     },
+     {
+      "name": "last-event-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Last-Event-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/campaigns/{campaign_id}/approve": {
+   "post": {
+    "tags": [
+     "orchestration"
+    ],
+    "summary": "Approve Campaign",
+    "operationId": "approve_campaign_api_campaigns__campaign_id__approve_post",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Campaign Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ApproveIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Approve Campaign Api Campaigns  Campaign Id  Approve Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/campaigns/{campaign_id}/reject": {
+   "post": {
+    "tags": [
+     "orchestration"
+    ],
+    "summary": "Reject Campaign",
+    "operationId": "reject_campaign_api_campaigns__campaign_id__reject_post",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Campaign Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RejectIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Reject Campaign Api Campaigns  Campaign Id  Reject Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/agents/{agent_ref}/probation": {
+   "post": {
+    "tags": [
+     "orchestration"
+    ],
+    "summary": "Probation",
+    "description": "Human review places a low-scored agent on supervised probation (no points granted).",
+    "operationId": "probation_api_agents__agent_ref__probation_post",
+    "parameters": [
+     {
+      "name": "agent_ref",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Agent Ref"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProbationIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Probation Api Agents  Agent Ref  Probation Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/messages": {
+   "post": {
+    "tags": [
+     "trust"
+    ],
+    "summary": "Submit Message",
+    "description": "Submit one signed envelope to the bus. Rejections are 200 with ``accepted: false`` and\nthe incident(s) they produced: refusing is the system working, not an HTTP error.",
+    "operationId": "submit_message_api_messages_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Envelope"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Submit Message Api Messages Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/reviews": {
+   "post": {
+    "tags": [
+     "trust"
+    ],
+    "summary": "Submit Review",
+    "description": "Signed agent review. Accepted reviews are feedback only (reputation effect 0).",
+    "operationId": "submit_review_api_reviews_post",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Envelope"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Submit Review Api Reviews Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "trust"
+    ],
+    "summary": "List Reviews",
+    "operationId": "list_reviews_api_reviews_get",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Campaign Id"
+      }
+     },
+     {
+      "name": "subject",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Subject"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^(accepted|rejected)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": true
+         },
+         "title": "Response List Reviews Api Reviews Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/campaigns/{campaign_id}/feedback": {
+   "post": {
+    "tags": [
+     "trust"
+    ],
+    "summary": "Human Feedback",
+    "description": "Feedback from the operator who decided the campaign. Stored, never scored.",
+    "operationId": "human_feedback_api_campaigns__campaign_id__feedback_post",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Campaign Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FeedbackIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Human Feedback Api Campaigns  Campaign Id  Feedback Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/agents/{agent_ref}/reviews": {
+   "get": {
+    "tags": [
+     "trust"
+    ],
+    "summary": "Agent Reviews",
+    "operationId": "agent_reviews_api_agents__agent_ref__reviews_get",
+    "parameters": [
+     {
+      "name": "agent_ref",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Agent Ref"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Agent Reviews Api Agents  Agent Ref  Reviews Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/security/incidents": {
+   "get": {
+    "tags": [
+     "trust"
+    ],
+    "summary": "List Incidents",
+    "operationId": "list_incidents_api_security_incidents_get",
+    "parameters": [
+     {
+      "name": "campaign_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Campaign Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": true
+         },
+         "title": "Response List Incidents Api Security Incidents Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/scenarios": {
+   "get": {
+    "tags": [
+     "scenarios"
+    ],
+    "summary": "List Scenarios",
+    "operationId": "list_scenarios_api_scenarios_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response List Scenarios Api Scenarios Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/scenarios/{name}/run": {
+   "post": {
+    "tags": [
+     "scenarios"
+    ],
+    "summary": "Run",
+    "operationId": "run_api_scenarios__name__run_post",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Name"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Run Api Scenarios  Name  Run Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/scenarios/runs/{run_id}": {
+   "get": {
+    "tags": [
+     "scenarios"
+    ],
+    "summary": "Get Run",
+    "operationId": "get_run_api_scenarios_runs__run_id__get",
+    "parameters": [
+     {
+      "name": "run_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Run Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Get Run Api Scenarios Runs  Run Id  Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/scenarios/runs/{run_id}/cancel": {
+   "post": {
+    "tags": [
+     "scenarios"
+    ],
+    "summary": "Cancel",
+    "operationId": "cancel_api_scenarios_runs__run_id__cancel_post",
+    "parameters": [
+     {
+      "name": "run_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Run Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Cancel Api Scenarios Runs  Run Id  Cancel Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/scenarios/runs/{run_id}/events": {
+   "get": {
+    "tags": [
+     "scenarios"
+    ],
+    "summary": "Events",
+    "description": "Sandbox events (Trust Replay shape), read from the run's own database.",
+    "operationId": "events_api_scenarios_runs__run_id__events_get",
+    "parameters": [
+     {
+      "name": "run_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Run Id"
+      }
+     },
+     {
+      "name": "after",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "After"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 2000,
+       "minimum": 1,
+       "default": 500,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Events Api Scenarios Runs  Run Id  Events Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/scenarios/runs/{run_id}/report": {
+   "get": {
+    "tags": [
+     "scenarios"
+    ],
+    "summary": "Report",
+    "operationId": "report_api_scenarios_runs__run_id__report_get",
+    "parameters": [
+     {
+      "name": "run_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Run Id"
+      }
+     },
+     {
+      "name": "format",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "json",
+        "md"
+       ],
+       "type": "string",
+       "default": "json",
+       "title": "Format"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "AgentOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "handle": {
+      "type": "string",
+      "title": "Handle"
+     },
+     "display_name": {
+      "type": "string",
+      "title": "Display Name"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description"
+     },
+     "owner": {
+      "$ref": "#/components/schemas/OwnerOut"
+     },
+     "capabilities": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Capabilities"
+     },
+     "permissions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Permissions"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "available": {
+      "type": "boolean",
+      "title": "Available"
+     },
+     "is_test_agent": {
+      "type": "boolean",
+      "title": "Is Test Agent"
+     },
+     "public_key": {
+      "type": "string",
+      "title": "Public Key"
+     },
+     "key_fingerprint": {
+      "type": "string",
+      "title": "Key Fingerprint"
+     },
+     "reputation": {
+      "type": "number",
+      "title": "Reputation"
+     },
+     "created_at": {
+      "type": "string",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "handle",
+     "display_name",
+     "role",
+     "description",
+     "owner",
+     "capabilities",
+     "permissions",
+     "status",
+     "available",
+     "is_test_agent",
+     "public_key",
+     "key_fingerprint",
+     "reputation",
+     "created_at"
+    ],
+    "title": "AgentOut"
+   },
+   "ApprovalIn": {
+    "properties": {
+     "artifact_id": {
+      "type": "string",
+      "title": "Artifact Id"
+     },
+     "artifact_sha256": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Artifact Sha256",
+      "description": "optional: bind to these exact bytes"
+     },
+     "decision": {
+      "type": "string",
+      "enum": [
+       "approve",
+       "reject"
+      ],
+      "title": "Decision"
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 500,
+      "title": "Note",
+      "default": ""
+     },
+     "acknowledge_uncertainty": {
+      "type": "boolean",
+      "title": "Acknowledge Uncertainty",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "artifact_id",
+     "decision"
+    ],
+    "title": "ApprovalIn"
+   },
+   "ApproveIn": {
+    "properties": {
+     "artifact_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Artifact Id"
+     },
+     "artifact_sha256": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Artifact Sha256"
+     },
+     "acknowledge_uncertainty": {
+      "type": "boolean",
+      "title": "Acknowledge Uncertainty",
+      "default": false
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 500,
+      "title": "Note",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "title": "ApproveIn"
+   },
+   "ArtifactOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "campaign_id": {
+      "type": "string",
+      "title": "Campaign Id"
+     },
+     "producer_id": {
+      "type": "string",
+      "title": "Producer Id"
+     },
+     "created_at": {
+      "type": "string",
+      "title": "Created At"
+     },
+     "file_path": {
+      "type": "string",
+      "title": "File Path"
+     },
+     "sha256": {
+      "type": "string",
+      "title": "Sha256"
+     },
+     "size_bytes": {
+      "type": "integer",
+      "title": "Size Bytes"
+     },
+     "width": {
+      "type": "integer",
+      "title": "Width"
+     },
+     "height": {
+      "type": "integer",
+      "title": "Height"
+     },
+     "duration_seconds": {
+      "type": "number",
+      "title": "Duration Seconds"
+     },
+     "fps": {
+      "type": "number",
+      "title": "Fps"
+     },
+     "codec": {
+      "type": "string",
+      "title": "Codec"
+     },
+     "render_ms": {
+      "type": "integer",
+      "title": "Render Ms"
+     },
+     "template_id": {
+      "type": "string",
+      "title": "Template Id"
+     },
+     "verification_status": {
+      "type": "string",
+      "title": "Verification Status"
+     },
+     "manifest_sha256": {
+      "type": "string",
+      "title": "Manifest Sha256"
+     },
+     "submission_message_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Submission Message Id"
+     },
+     "notice": {
+      "type": "string",
+      "title": "Notice",
+      "default": ""
+     },
+     "manifest": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Manifest"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "campaign_id",
+     "producer_id",
+     "created_at",
+     "file_path",
+     "sha256",
+     "size_bytes",
+     "width",
+     "height",
+     "duration_seconds",
+     "fps",
+     "codec",
+     "render_ms",
+     "template_id",
+     "verification_status",
+     "manifest_sha256",
+     "submission_message_id"
+    ],
+    "title": "ArtifactOut"
+   },
+   "CampaignCreate": {
+    "properties": {
+     "business_name": {
+      "type": "string",
+      "maxLength": 60,
+      "minLength": 2,
+      "title": "Business Name"
+     },
+     "location": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 60,
+        "minLength": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Location"
+     },
+     "product": {
+      "type": "string",
+      "maxLength": 60,
+      "minLength": 2,
+      "title": "Product"
+     },
+     "objective": {
+      "type": "string",
+      "enum": [
+       "product_promotion",
+       "brand_awareness",
+       "seasonal_sale",
+       "event_promotion"
+      ],
+      "title": "Objective"
+     },
+     "target_audience": {
+      "type": "string",
+      "maxLength": 160,
+      "minLength": 3,
+      "title": "Target Audience"
+     },
+     "brand_colors": {
+      "items": {
+       "type": "string",
+       "pattern": "^#[0-9A-Fa-f]{6}$"
+      },
+      "type": "array",
+      "maxItems": 4,
+      "minItems": 1,
+      "title": "Brand Colors"
+     },
+     "currency": {
+      "type": "string",
+      "enum": [
+       "USD",
+       "EUR",
+       "GBP",
+       "ZAR",
+       "ZWG"
+      ],
+      "title": "Currency",
+      "default": "USD"
+     },
+     "original_price": {
+      "anyOf": [
+       {
+        "type": "number",
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Original Price"
+     },
+     "discount_percent": {
+      "anyOf": [
+       {
+        "type": "number",
+        "exclusiveMaximum": 100.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Discount Percent"
+     },
+     "sale_price": {
+      "anyOf": [
+       {
+        "type": "number",
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sale Price"
+     },
+     "start_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Start Date"
+     },
+     "end_date": {
+      "type": "string",
+      "format": "date",
+      "title": "End Date"
+     },
+     "call_to_action": {
+      "type": "string",
+      "maxLength": 60,
+      "minLength": 3,
+      "title": "Call To Action"
+     },
+     "website": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Website"
+     },
+     "additional_claims": {
+      "items": {
+       "type": "string",
+       "maxLength": 80,
+       "minLength": 3
+      },
+      "type": "array",
+      "maxItems": 3,
+      "title": "Additional Claims"
+     },
+     "duration_seconds": {
+      "type": "integer",
+      "enum": [
+       15,
+       20,
+       30
+      ],
+      "title": "Duration Seconds",
+      "default": 15
+     },
+     "video_format": {
+      "type": "string",
+      "enum": [
+       "9:16",
+       "16:9"
+      ],
+      "title": "Video Format",
+      "default": "9:16"
+     },
+     "creative_style": {
+      "type": "string",
+      "enum": [
+       "lifestyle",
+       "product_showcase",
+       "bold_typography"
+      ],
+      "title": "Creative Style",
+      "default": "lifestyle"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "business_name",
+     "product",
+     "objective",
+     "target_audience",
+     "brand_colors",
+     "start_date",
+     "end_date",
+     "call_to_action"
+    ],
+    "title": "CampaignCreate"
+   },
+   "CampaignEditRequest": {
+    "properties": {},
+    "additionalProperties": true,
+    "type": "object",
+    "title": "CampaignEditRequest",
+    "description": "Any attempted change. Locked campaigns refuse it; use POST /versions instead."
+   },
+   "CampaignFactsOut": {
+    "properties": {
+     "canonical": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Canonical"
+     },
+     "formatted": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Formatted"
+     },
+     "approved_claims": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Approved Claims"
+     },
+     "sha256": {
+      "type": "string",
+      "title": "Sha256"
+     },
+     "integrity_ok": {
+      "type": "boolean",
+      "title": "Integrity Ok"
+     }
+    },
+    "type": "object",
+    "required": [
+     "canonical",
+     "formatted",
+     "approved_claims",
+     "sha256",
+     "integrity_ok"
+    ],
+    "title": "CampaignFactsOut"
+   },
+   "CampaignOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "parent_campaign_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent Campaign Id"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "locked": {
+      "type": "boolean",
+      "title": "Locked"
+     },
+     "objective": {
+      "type": "string",
+      "title": "Objective"
+     },
+     "target_audience": {
+      "type": "string",
+      "title": "Target Audience"
+     },
+     "brand_colors": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Brand Colors"
+     },
+     "duration_seconds": {
+      "type": "integer",
+      "title": "Duration Seconds"
+     },
+     "video_format": {
+      "type": "string",
+      "title": "Video Format"
+     },
+     "creative_style": {
+      "type": "string",
+      "title": "Creative Style"
+     },
+     "created_at": {
+      "type": "string",
+      "title": "Created At"
+     },
+     "facts": {
+      "$ref": "#/components/schemas/CampaignFactsOut"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "version",
+     "parent_campaign_id",
+     "status",
+     "locked",
+     "objective",
+     "target_audience",
+     "brand_colors",
+     "duration_seconds",
+     "video_format",
+     "creative_style",
+     "created_at",
+     "facts"
+    ],
+    "title": "CampaignOut"
+   },
+   "CampaignVersionCreate": {
+    "properties": {
+     "changes": {
+      "additionalProperties": true,
+      "type": "object",
+      "minProperties": 1,
+      "title": "Changes"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "changes"
+    ],
+    "title": "CampaignVersionCreate",
+    "description": "Fields to change in a new version; unspecified fields are copied from the parent."
+   },
+   "CancelIn": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 3,
+      "title": "Reason",
+      "default": "operator request"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "CancelIn"
+   },
+   "CandidateOut": {
+    "properties": {
+     "agent_id": {
+      "type": "string",
+      "title": "Agent Id"
+     },
+     "handle": {
+      "type": "string",
+      "title": "Handle"
+     },
+     "owner_id": {
+      "type": "string",
+      "title": "Owner Id"
+     },
+     "eligible": {
+      "type": "boolean",
+      "title": "Eligible"
+     },
+     "rejection_reasons": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Rejection Reasons"
+     },
+     "factors": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "type": "object",
+      "title": "Factors"
+     },
+     "weighted": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "type": "object",
+      "title": "Weighted"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     },
+     "rank": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rank"
+     },
+     "evidence": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Evidence"
+     }
+    },
+    "type": "object",
+    "required": [
+     "agent_id",
+     "handle",
+     "owner_id",
+     "eligible",
+     "rejection_reasons",
+     "factors",
+     "weighted",
+     "score",
+     "rank",
+     "evidence"
+    ],
+    "title": "CandidateOut"
+   },
+   "ChainVerifyOut": {
+    "properties": {
+     "ok": {
+      "type": "boolean",
+      "title": "Ok"
+     },
+     "count": {
+      "type": "integer",
+      "title": "Count"
+     },
+     "head_hash": {
+      "type": "string",
+      "title": "Head Hash"
+     },
+     "broken_at_seq": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Broken At Seq"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "limitation": {
+      "type": "string",
+      "title": "Limitation",
+      "default": "Tamper-evident, not tamper-proof: an actor able to rewrite the whole chain is only detected by comparing head_hash with an externally recorded anchor."
+     }
+    },
+    "type": "object",
+    "required": [
+     "ok",
+     "count",
+     "head_hash",
+     "broken_at_seq",
+     "reason"
+    ],
+    "title": "ChainVerifyOut"
+   },
+   "DiscoveryOut": {
+    "properties": {
+     "run_id": {
+      "type": "string",
+      "title": "Run Id"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role"
+     },
+     "weights": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "type": "object",
+      "title": "Weights"
+     },
+     "required_capabilities": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Required Capabilities"
+     },
+     "selected": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CandidateOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "candidates": {
+      "items": {
+       "$ref": "#/components/schemas/CandidateOut"
+      },
+      "type": "array",
+      "title": "Candidates"
+     }
+    },
+    "type": "object",
+    "required": [
+     "run_id",
+     "role",
+     "weights",
+     "required_capabilities",
+     "selected",
+     "candidates"
+    ],
+    "title": "DiscoveryOut"
+   },
+   "DiscoveryPreviewIn": {
+    "properties": {
+     "role": {
+      "type": "string",
+      "enum": [
+       "producer",
+       "verifier"
+      ],
+      "title": "Role",
+      "default": "producer"
+     },
+     "creative_style": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "lifestyle",
+         "product_showcase",
+         "bold_typography"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Creative Style"
+     },
+     "video_format": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "9:16",
+         "16:9"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Video Format"
+     },
+     "include_test_agents": {
+      "type": "boolean",
+      "title": "Include Test Agents",
+      "default": false
+     },
+     "min_reputation": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 100.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Min Reputation"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "DiscoveryPreviewIn"
+   },
+   "Envelope": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "campaign_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Campaign Id"
+     },
+     "type": {
+      "type": "string",
+      "title": "Type"
+     },
+     "sender": {
+      "type": "string",
+      "title": "Sender"
+     },
+     "recipient": {
+      "type": "string",
+      "title": "Recipient"
+     },
+     "created_at": {
+      "type": "string",
+      "title": "Created At"
+     },
+     "nonce": {
+      "type": "string",
+      "title": "Nonce"
+     },
+     "payload": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Payload"
+     },
+     "payload_sha256": {
+      "type": "string",
+      "title": "Payload Sha256",
+      "default": ""
+     },
+     "signature": {
+      "type": "string",
+      "title": "Signature",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "type",
+     "sender",
+     "recipient"
+    ],
+    "title": "Envelope"
+   },
+   "EventOut": {
+    "properties": {
+     "seq": {
+      "type": "integer",
+      "title": "Seq"
+     },
+     "event_id": {
+      "type": "string",
+      "title": "Event Id"
+     },
+     "campaign_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Campaign Id"
+     },
+     "actor": {
+      "type": "string",
+      "title": "Actor"
+     },
+     "action": {
+      "type": "string",
+      "title": "Action"
+     },
+     "outcome": {
+      "type": "string",
+      "title": "Outcome"
+     },
+     "explanation": {
+      "type": "string",
+      "title": "Explanation"
+     },
+     "evidence_refs": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Evidence Refs"
+     },
+     "timestamp": {
+      "type": "string",
+      "title": "Timestamp"
+     },
+     "prev_hash": {
+      "type": "string",
+      "title": "Prev Hash"
+     },
+     "hash": {
+      "type": "string",
+      "title": "Hash"
+     }
+    },
+    "type": "object",
+    "required": [
+     "seq",
+     "event_id",
+     "campaign_id",
+     "actor",
+     "action",
+     "outcome",
+     "explanation",
+     "evidence_refs",
+     "timestamp",
+     "prev_hash",
+     "hash"
+    ],
+    "title": "EventOut"
+   },
+   "EventPage": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/EventOut"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "next_after_seq": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next After Seq"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "next_after_seq"
+    ],
+    "title": "EventPage"
+   },
+   "FeedbackIn": {
+    "properties": {
+     "subject": {
+      "type": "string",
+      "title": "Subject",
+      "description": "agent handle the feedback is about"
+     },
+     "artifact_id": {
+      "type": "string",
+      "title": "Artifact Id"
+     },
+     "rating": {
+      "type": "integer",
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Rating"
+     },
+     "comment": {
+      "type": "string",
+      "maxLength": 500,
+      "title": "Comment",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "subject",
+     "artifact_id",
+     "rating"
+    ],
+    "title": "FeedbackIn"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "HealthOut": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "database": {
+      "type": "string",
+      "title": "Database"
+     },
+     "agents": {
+      "type": "integer",
+      "title": "Agents"
+     },
+     "ffmpeg": {
+      "type": "boolean",
+      "title": "Ffmpeg"
+     },
+     "tesseract": {
+      "type": "boolean",
+      "title": "Tesseract"
+     },
+     "ollama": {
+      "type": "string",
+      "title": "Ollama"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "database",
+     "agents",
+     "ffmpeg",
+     "tesseract",
+     "ollama"
+    ],
+    "title": "HealthOut"
+   },
+   "OwnerOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "is_synthetic": {
+      "type": "boolean",
+      "title": "Is Synthetic"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "is_synthetic"
+    ],
+    "title": "OwnerOut"
+   },
+   "PlanOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "campaign_id": {
+      "type": "string",
+      "title": "Campaign Id"
+     },
+     "plan_version": {
+      "type": "integer",
+      "title": "Plan Version"
+     },
+     "strategy_source": {
+      "type": "string",
+      "title": "Strategy Source"
+     },
+     "fallback_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fallback Reason"
+     },
+     "llm_call_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Llm Call Id"
+     },
+     "producer_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Producer Id"
+     },
+     "verifier_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verifier Id"
+     },
+     "explanation": {
+      "type": "string",
+      "title": "Explanation"
+     },
+     "plan": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Plan"
+     },
+     "created_at": {
+      "type": "string",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "campaign_id",
+     "plan_version",
+     "strategy_source",
+     "fallback_reason",
+     "llm_call_id",
+     "producer_id",
+     "verifier_id",
+     "explanation",
+     "plan",
+     "created_at"
+    ],
+    "title": "PlanOut"
+   },
+   "ProbationIn": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 300,
+      "minLength": 3,
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "reason"
+    ],
+    "title": "ProbationIn"
+   },
+   "ReasonIn": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 300,
+      "minLength": 3,
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "reason"
+    ],
+    "title": "ReasonIn"
+   },
+   "RejectIn": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 500,
+      "minLength": 3,
+      "title": "Reason"
+     },
+     "artifact_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Artifact Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "reason"
+    ],
+    "title": "RejectIn"
+   },
+   "RenderJobOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "campaign_id": {
+      "type": "string",
+      "title": "Campaign Id"
+     },
+     "plan_id": {
+      "type": "string",
+      "title": "Plan Id"
+     },
+     "producer_id": {
+      "type": "string",
+      "title": "Producer Id"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "artifact_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Artifact Id"
+     },
+     "created_at": {
+      "type": "string",
+      "title": "Created At"
+     },
+     "started_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started At"
+     },
+     "finished_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finished At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "campaign_id",
+     "plan_id",
+     "producer_id",
+     "status",
+     "error",
+     "artifact_id",
+     "created_at",
+     "started_at",
+     "finished_at"
+    ],
+    "title": "RenderJobOut"
+   },
+   "RunIn": {
+    "properties": {
+     "scenario": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "bad_work",
+         "probation"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scenario"
+     }
+    },
+    "type": "object",
+    "title": "RunIn"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   },
+   "VerificationJobOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "campaign_id": {
+      "type": "string",
+      "title": "Campaign Id"
+     },
+     "artifact_id": {
+      "type": "string",
+      "title": "Artifact Id"
+     },
+     "verifier_id": {
+      "type": "string",
+      "title": "Verifier Id"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "verification_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verification Id"
+     },
+     "created_at": {
+      "type": "string",
+      "title": "Created At"
+     },
+     "started_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started At"
+     },
+     "finished_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finished At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "campaign_id",
+     "artifact_id",
+     "verifier_id",
+     "status",
+     "error",
+     "verification_id",
+     "created_at",
+     "started_at",
+     "finished_at"
+    ],
+    "title": "VerificationJobOut"
+   },
+   "VerificationOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "campaign_id": {
+      "type": "string",
+      "title": "Campaign Id"
+     },
+     "artifact_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Artifact Id"
+     },
+     "artifact_sha256": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Artifact Sha256"
+     },
+     "producer_id": {
+      "type": "string",
+      "title": "Producer Id"
+     },
+     "verifier_id": {
+      "type": "string",
+      "title": "Verifier Id"
+     },
+     "verdict": {
+      "type": "string",
+      "title": "Verdict"
+     },
+     "category": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "explanation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Explanation"
+     },
+     "ocr_min_confidence": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ocr Min Confidence"
+     },
+     "record_sha256": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Record Sha256"
+     },
+     "submission_message_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Submission Message Id"
+     },
+     "verdict_message_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verdict Message Id"
+     },
+     "consequences_applied": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Consequences Applied"
+     },
+     "duration_ms": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duration Ms"
+     },
+     "created_at": {
+      "type": "string",
+      "title": "Created At"
+     },
+     "record": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Record"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "campaign_id",
+     "artifact_id",
+     "artifact_sha256",
+     "producer_id",
+     "verifier_id",
+     "verdict",
+     "category",
+     "explanation",
+     "ocr_min_confidence",
+     "record_sha256",
+     "submission_message_id",
+     "verdict_message_id",
+     "consequences_applied",
+     "duration_ms",
+     "created_at"
+    ],
+    "title": "VerificationOut"
+   }
+  }
+ }
+}
