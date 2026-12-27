@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+.vite/
+
+# Secrets and local state
+.env
+.env.*
+!.env.example
+.keys/
+*.pem
+*.key
+
+# Runtime data
+*.db
+*.db-journal
+*.sqlite3
+*.sqlite
+data/
+output/
+backend/output/
+renderer/output/
+*.mp4
+!assets/**/*.mp4
+tmp/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

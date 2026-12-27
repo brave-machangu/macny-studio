@@ -1,0 +1,78 @@
+# System Architecture
+
+## 1. Overview
+```
+ React (Vite, Tailwind, React Flow)
+   │  REST (JSON)            ▲ SSE /api/campaigns/{id}/events
+   ▼                         │
+ FastAPI ────────────────────┴───────────────────────────────┐
+   │ api/ routers                                             │
+   │ orchestrator (asyncio task per campaign, cancel token)   │
+   │ message bus  ── verify signature ── policy check ── persist ── deliver
+   │   ▲                                                      │
+   │   ├── ATLAS     (strategist)      ┐ each: own Ed25519 key,│
+   │   ├── NOVA      (producer)        │ owner, capabilities,  │
+   │   ├── SENTINEL  (QA)              │ permissions, history  │
+   │   └── test agents: MIMIC, SHILL-1..3, QUICKCUT (adversarial only)
+   │ core/: identity, policy, discovery, reputation, eventlog (hash chain)
+   │ llm/: Ollama client (qwen3:1.7b, think=false, JSON schema)
+   │ renderer/: storyboard → ffmpeg drawtext/xfade → MP4 ; ffprobe
+   └── SQLite (SQLAlchemy)   files: data/output/{campaign}/*.mp4, data/.keys/
+```
+
+## 2. Key components
+| Component | Responsibility | Deterministic? |
+|---|---|---|
+| `core/identity.py` | Ed25519 key generation, sign/verify envelopes, fingerprints | Yes |
+| `core/policy.py` | `(agent, action, resource) → allow/deny` from permission scopes + agent status | Yes |
+| `core/discovery.py` | Capability query → filter → rank → return candidates with score breakdown | Yes |
+| `core/reputation.py` | Rule table of deltas, apply with evidence, recompute from ledger | Yes |
+| `core/eventlog.py` | Append-only events with `prev_hash` → `hash` (SHA-256), verify chain | Yes |
+| `core/facts.py` | Normalise brief into `CampaignFacts`; extract & compare claims (%, $, dates) | Yes |
+| `llm/ollama.py` | `generate(schema, prompt) → validated Pydantic model`, 2 retries, logs latency + prompt hash | No (creative) |
+| `agents/atlas.py` | Creative angle/audience via LLM; discovery; task offers; coordination | Mixed |
+| `agents/nova.py` | Storyboard via LLM, **facts injected by code**; template choice; render | Mixed |
+| `agents/sentinel.py` | Fact checks, claim policy (no "guaranteed", "free" unless in brief…), ffprobe checks, verdict | Yes (LLM optional for tone notes only) |
+| `renderer/` | Pure function `render(storyboard, facts, out_path) → RenderResult(sha256, duration…)` | Yes |
+| `orchestrator.py` | Campaign state machine, cancellation, human approval gate | Yes |
+
+## 3. Campaign state machine
+```
+SUBMITTED → PLANNING(ATLAS) → DISCOVERING → PRODUCING(NOVA) → VERIFYING(SENTINEL)
+   → { REJECTED → (retry ≤1 with re-discovery) → PRODUCING }  |  AWAITING_HUMAN → RELEASED
+Any state → CANCELLED (operator)   Any state → FAILED (error, recorded)
+```
+
+## 4. Independence of agents (addresses "they share one model")
+- Separate identity (keypair), owner, permission scopes, reputation, history.
+- Agents interact **only** via signed envelopes on the bus; no direct calls.
+- SENTINEL's pass/fail is deterministic code against the brief, so its verdict does not depend on
+  the same LLM that produced the content. Producer and verifier must have **different owners**
+  (conflict-of-interest rule in discovery).
+
+## 5. Concurrency & cancellation
+- One `asyncio.Task` per campaign; a `CancelToken` checked between steps.
+- LLM calls via `httpx.AsyncClient` with timeout 60 s; FFmpeg via `asyncio.create_subprocess_exec`
+  whose process is killed on cancel. Target: cancel acknowledged < 5 s.
+- SSE: in-process `asyncio.Queue` per subscriber fed by `eventlog.append()`; replay from DB on
+  connect (`?after_seq=`) so reconnects never lose events.
+
+## 6. Video pipeline (FFmpeg-first, Remotion deferred)
+Storyboard (4–6 scenes) → per-scene `color`/gradient source + `drawtext` (DejaVu fonts, already
+installed) + optional asset image → `xfade` transitions → silent AAC track (`anullsrc`) →
+`libx264 yuv420p`, 1080x1920, 30 fps. All price/discount/date strings are formatted by
+`core/facts.py`, not by the LLM. Remotion is optional (needs a headless Chromium download).
+
+## 7. Technology decisions
+| Choice | Reason |
+|---|---|
+| In-process agents + persisted bus | Fits 24 h; independence enforced by protocol, not processes. OP-3 upgrades to processes |
+| Ed25519 (`cryptography` lib) | Real, cheap impersonation defence; demonstrable |
+| SQLite + SQLAlchemy 2.0 | Zero-ops, file-based, easy reset |
+| SSE over WebSockets | One-way feed is all we need; native `EventSource` |
+| FFmpeg over Remotion | Already installed, deterministic, no browser download |
+| Hash-chained event log | Makes Trust Replay tamper-evident — the original-thinking hook |
+
+## 8. Python dependencies (to install in Phase 1, all free)
+`fastapi uvicorn[standard] pydantic sqlalchemy httpx cryptography pytest pytest-asyncio ruff`
+Frontend: `react react-dom typescript vite tailwindcss @xyflow/react vitest @testing-library/react jsdom`.
