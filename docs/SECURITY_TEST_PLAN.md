@@ -19,8 +19,8 @@ and answers an offer it never received.
 - (a) signature check vs. registry key fails → rejected, `security.incident{type: impersonation}`;
   key fingerprint matches MIMIC → `IMPERSONATION −25` to MIMIC (50 → 25).
 - (b) nonce reuse → rejected, incident logged, no reputation change for NOVA.
-- (c) registration of a handle within edit-distance 1 of an existing handle (after homoglyph normalisation
-  0→O, 1→I/L) is refused; unsolicited accept rejected (recipient not participant).
+- (c) registration of a handle whose normalised form (lower-case, separators removed, confusables
+  0→o, 1/i/|→l, 5/$→s, 4/@→a) equals an existing one is refused (implemented, Phase 1); unsolicited accept rejected (recipient not participant).
 - NOVA's reputation unchanged; campaign proceeds.
 **Assertions:** 0 MIMIC messages delivered; 3 incidents; MIMIC rep 25; NOVA rep unchanged.
 

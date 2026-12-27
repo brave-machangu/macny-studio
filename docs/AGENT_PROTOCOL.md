@@ -5,7 +5,7 @@
 |---|---|---|---|---|
 | ATLAS | Campaign strategist | Macny Strategy Co. | `campaign.plan`, `campaign.coordinate` | `brief:read`, `agents:discover`, `task:offer`, `task:assign`, `review:write` |
 | NOVA | Video producer | Nova Motion Labs | `storyboard.create`, `video.render` (9:16, 16:9) | `brief:read`, `task:accept`, `artifact:write`, `review:write` |
-| SENTINEL | QA verifier | Sentinel Assurance Ltd. | `qa.verify.facts`, `qa.verify.media` | `brief:read`, `artifact:read`, `verdict:write`, `review:write` |
+| SENTINEL | QA verifier | Sentinel Assurance Ltd. | `qa.verify.facts`, `qa.verify.media` | `brief:read`, `artifact:read`, `task:accept`, `verdict:write`, `review:write` |
 | MIMIC | *Test*: impersonator | Unknown Actor | claims `video.render` | `task:accept` |
 | SHILL-1..3 | *Test*: review ring | Shill Network | none useful | `review:write` |
 | QUICKCUT | *Test*: low-quality producer | QuickCut Media | `storyboard.create`, `video.render` | `task:accept`, `artifact:write` |
@@ -24,12 +24,17 @@ public keys + fingerprints live in the registry.
   "signature": "base64(ed25519(sender_sk, canonical_json(all fields except signature)))"
 }
 ```
-Bus acceptance pipeline (deterministic, in order; any failure → reject + `security.incident` event):
-1. Sender exists and is not suspended.
-2. Signature verifies against **registry** public key of `sender` (not a key in the message).
-3. Nonce unused (replay protection) and `created_at` within ±5 min.
-4. `policy.allow(sender, action_for(type), resource)`.
-5. Recipient is a current participant of the campaign (or the message is `task.offer`).
+Bus acceptance pipeline as implemented in `backend/app/core/bus.py` (first failure wins; every
+envelope, accepted or rejected, is stored in `messages` and logged as an event):
+1. `payload_sha256` matches the payload → else `payload_hash_mismatch`.
+2. Claimed sender is registered → else `unknown_sender`.
+3. Signature verifies against the **registry** public key of `sender` → else `invalid_signature`.
+4. `created_at` within ±300 s → else `timestamp_out_of_window`.
+5. Envelope id and nonce never accepted before (also a partial unique index) → else `duplicate_message`.
+6. Recipient is registered → else `unknown_recipient`.
+7. Message type known and sender active with the required scope → else
+   `unknown_message_type` / `permission_denied:<agent_suspended|missing_scope>`.
+8. *(Phase 5)* Recipient is a current participant of the campaign (or the message is `task.offer`).
 
 ## 3. Message types
 | Type | From → To | Payload |
@@ -77,4 +82,8 @@ If the LLM fails schema validation twice, the agent uses a **labelled** determin
 - M2 ffprobe: codec h264, pix_fmt yuv420p, resolution as requested, 15 ≤ duration ≤ 30 s,
   audio stream present.
 - M3 extracted keyframes per scene are not blank (luma std-dev > threshold).
-Verdict = PASS iff all checks pass.
+- O1 **OCR (tesseract)** on one extracted frame per scene: every visible price/percent/date must
+  equal the brief fact; visible claims not in the brief fail.
+Verdict: **FAIL** if any check fails with confidence; **NEEDS_REVIEW** if OCR confidence for a
+scene is below threshold (default 70) or OCR is unavailable — routed to the human, never auto-passed;
+**PASS** only if all checks pass with confident OCR.

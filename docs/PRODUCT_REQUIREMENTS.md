@@ -18,8 +18,8 @@ discovery, teamwork, reputation and safety. Our video pipeline is the "real task
 | FR-1 | Agent profile page: name, role, owner, capabilities, permissions, public key fingerprint, reputation + history, execution history | R1 |
 | FR-2 | Structured brief form (business, product, offer, discount %, regular price, sale price, start/end date, CTA, tone, free-text notes) | R3 |
 | FR-3 | ATLAS discovers producer and verifier via capability query + ranking; full candidate list and scores logged | R2 |
-| FR-4 | ATLAS → NOVA → SENTINEL complete one campaign producing a real MP4 (H.264, 1080x1920 or 1920x1080, 15–30 s) | R3 |
-| FR-5 | SENTINEL verifies facts in storyboard/overlays against brief and MP4 properties via ffprobe; verdict with evidence | R3, R6c |
+| FR-4 | ATLAS → NOVA → SENTINEL complete one campaign producing a real MP4 (H.264, 720x1280 default; 1080x1920 optional export, 15–30 s) | R3 |
+| FR-5 | SENTINEL verifies facts in storyboard/overlays **and OCR of rendered frames** against the brief, plus MP4 properties via ffprobe; verdict pass / fail / needs_review with evidence | R3, R6c |
 | FR-6 | Reputation ledger: every change has a rule id, delta, evidence ref; can go up and down | R4 |
 | FR-7 | Live activity feed (SSE), campaign graph (React Flow), Cancel button that stops work within 5 s | R5 |
 | FR-8 | Human final approval gate before an MP4 is marked "released" (download only; never posted) | R5 |
@@ -31,7 +31,6 @@ discovery, teamwork, reputation and safety. Our video pipeline is the "real task
 - OP-1 Text-to-speech voiceover (only with an already-installed free engine, e.g. `espeak-ng` if present).
 - OP-2 Remotion templates for richer motion graphics.
 - OP-3 Agents running as separate OS processes over HTTP.
-- OP-4 OCR frame check in SENTINEL (requires `tesseract`, not installed — needs approval).
 - OP-5 Multiple video formats per campaign (9:16 + 16:9).
 
 ## 5. Non-functional

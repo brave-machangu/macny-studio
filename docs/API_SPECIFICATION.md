@@ -2,6 +2,11 @@
 
 No auth for the MVP (local demo); the operator is the only human user. OpenAPI at `/docs`.
 
+**Implemented in Phase 1:** `GET /health`, `GET /api/agents[?include_test=&capability=]`,
+`GET /api/agents/{id or handle}`, `GET /api/events[?after_seq=&limit=&campaign_id=&actor=]`
+(returns `{items, next_after_seq}`), `GET /api/events/verify`. Note: `/health` is at the root,
+not under `/api`.
+
 ## Agents
 | Method | Path | Purpose |
 |---|---|---|

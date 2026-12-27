@@ -40,8 +40,23 @@ within 24 h → all held and flagged.
   graph nodes/edges, message contents, verdicts with findings, and **each agent's reputation as of
   step N** (sum of ledger rows with `event_seq ≤ N`).
 - "Verify integrity" button recomputes the chain and highlights the first broken link — a judge can
-  tamper with the SQLite file and watch it get detected.
+  edit one row in the SQLite file and watch it get detected (`content_hash_mismatch`,
+  `prev_hash_mismatch` or `sequence_gap`).
 - "Why?" on any reputation change links to its evidence row.
+
+### Limitations (stated honestly — we do not claim immutability)
+- The chain is **tamper-evident, not tamper-proof**. Anyone with write access to the database can
+  recompute every hash and produce a fully consistent forged chain; internal verification will pass.
+- Detection of a full rewrite requires an **anchor**: a head hash recorded somewhere the attacker
+  cannot change (scenario reports, the demo script, a Git commit message, a printout). `GET
+  /api/events/verify` returns `head_hash` for that purpose; `test_full_rewrite_is_only_detected_against_an_external_anchor`
+  demonstrates both halves.
+- The hash proves the log was not altered after writing; it does **not** prove an event was true when
+  written. Truthfulness comes from events being emitted only by code that performed the action.
+- No digital signature on events yet (the bus signs messages, the ledger does not). A per-event
+  server signature would not help against an attacker who also holds the server key.
+- Deleting the **newest** events (truncating the tail) leaves a valid shorter chain; only the anchor
+  (expected `count` / `head_hash`) reveals it.
 
 ## 5. What reputation can NOT be changed by
 LLM output, unsigned messages, self-reviews, operator UI edits (operators can suspend, not edit

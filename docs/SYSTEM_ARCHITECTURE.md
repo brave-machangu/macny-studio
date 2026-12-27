@@ -32,7 +32,7 @@
 | `llm/ollama.py` | `generate(schema, prompt) → validated Pydantic model`, 2 retries, logs latency + prompt hash | No (creative) |
 | `agents/atlas.py` | Creative angle/audience via LLM; discovery; task offers; coordination | Mixed |
 | `agents/nova.py` | Storyboard via LLM, **facts injected by code**; template choice; render | Mixed |
-| `agents/sentinel.py` | Fact checks, claim policy (no "guaranteed", "free" unless in brief…), ffprobe checks, verdict | Yes (LLM optional for tone notes only) |
+| `agents/sentinel.py` | Fact checks, claim policy (no "guaranteed", "free" unless in brief…), ffprobe checks, **OCR of rendered frames (tesseract)**, verdict pass / fail / needs_review | Yes (LLM optional for tone notes only) |
 | `renderer/` | Pure function `render(storyboard, facts, out_path) → RenderResult(sha256, duration…)` | Yes |
 | `orchestrator.py` | Campaign state machine, cancellation, human approval gate | Yes |
 
@@ -44,6 +44,10 @@ Any state → CANCELLED (operator)   Any state → FAILED (error, recorded)
 ```
 
 ## 4. Independence of agents (addresses "they share one model")
+**Scope of the claim:** these are **logical isolation boundaries**, not operating-system isolation.
+All agents run in one Python process with the same file-system and database access; a bug or a
+malicious code change in that process could bypass the boundaries. What we do guarantee is that
+every *inter-agent action* passes the bus checks (signature, replay, permission) and is recorded.
 - Separate identity (keypair), owner, permission scopes, reputation, history.
 - Agents interact **only** via signed envelopes on the bus; no direct calls.
 - SENTINEL's pass/fail is deterministic code against the brief, so its verdict does not depend on
@@ -60,7 +64,8 @@ Any state → CANCELLED (operator)   Any state → FAILED (error, recorded)
 ## 6. Video pipeline (FFmpeg-first, Remotion deferred)
 Storyboard (4–6 scenes) → per-scene `color`/gradient source + `drawtext` (DejaVu fonts, already
 installed) + optional asset image → `xfade` transitions → silent AAC track (`anullsrc`) →
-`libx264 yuv420p`, 1080x1920, 30 fps. All price/discount/date strings are formatted by
+`libx264 yuv420p`, **720x1280 default** (development), 30 fps. 1080x1920 is an optional final
+export setting enabled only after benchmarking on the T500 laptop. All price/discount/date strings are formatted by
 `core/facts.py`, not by the LLM. Remotion is optional (needs a headless Chromium download).
 
 ## 7. Technology decisions
@@ -74,5 +79,7 @@ installed) + optional asset image → `xfade` transitions → silent AAC track (
 | Hash-chained event log | Makes Trust Replay tamper-evident — the original-thinking hook |
 
 ## 8. Python dependencies (to install in Phase 1, all free)
-`fastapi uvicorn[standard] pydantic sqlalchemy httpx cryptography pytest pytest-asyncio ruff`
+Installed and pinned in `backend/requirements.txt` (full lock: `backend/requirements.lock`):
+`fastapi uvicorn[standard] pydantic pydantic-settings sqlalchemy httpx cryptography pytest pytest-asyncio ruff`.
+System: `tesseract-ocr tesseract-ocr-eng` (apt; needs sudo — see README).
 Frontend: `react react-dom typescript vite tailwindcss @xyflow/react vitest @testing-library/react jsdom`.
