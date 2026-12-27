@@ -55,6 +55,16 @@ The bus refuses anything not signed by the claimed sender's registered key. Phas
 The scenario *knows* which key it used, but the application is never told. The checks
 compare what the fixture did with what the application established on its own.
 
+**"No row counts changed" means the protected work tables, not the whole sandbox.** Inside the
+sandbox, the check compares, before and after attacks A–E: `artifacts`, `render_jobs`,
+`verification_jobs`, and messages *accepted* as NOVA (live runs: 1, 1, 1, 2 before and after).
+These are the tables an attack would have to change to make work happen. The **audit ledger** is
+expected to grow, and does: run `476f150c` stored 4 rejected messages (`accepted = 0`,
+`reject_reason` kept), 4 `security_incidents` (impersonation and unauthorized_action attributed
+to MIMIC's registered key; replay and forged_unattributed with attribution `none`), 3
+`reputation_events` ledger rows (MIMIC's two penalties and NOVA's QA_PASS), and the hash-linked
+events for all of it. None of this touches the primary database, whose fingerprint is separate.
+
 ## 4. Fake reviews: feedback vs evidence
 Reviews are stored, validated and shown, but **no review ever changes its subject's score**.
 Only SENTINEL's verdicts on real artifacts create task history and points.

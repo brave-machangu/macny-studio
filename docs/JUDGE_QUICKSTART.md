@@ -12,6 +12,8 @@ local and synthetic: no paid services, no external targets, nothing published.
 
 ## 2. Install
 ```bash
+sudo apt install ffmpeg tesseract-ocr tesseract-ocr-eng   # Ubuntu/WSL2 system tools
+ollama pull qwen3:1.7b        # optional, about 1.4 GB (1,359,293,444 bytes measured)
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r backend/requirements.txt
 ```
@@ -42,6 +44,20 @@ curl -s "localhost:8000/api/scenarios/runs/<run_id>/events?after=0"  # Trust Rep
 curl -s -X POST localhost:8000/api/scenarios/runs/<run_id>/cancel
 ```
 Only one scenario runs at a time; a second request gets 409.
+
+**Run things one after another.** For judging, run the scenarios, and any normal campaign,
+sequentially, and do not start a campaign on the main app while a scenario is running.
+Nothing prevents the overlap (a scenario has its own database and render worker), and an
+overlap does not corrupt data, but it does three misleading things:
+- The `primary_database` fingerprint compares the main database before and after the run. A
+  campaign running on the main app at the same time adds events, so the report shows
+  `unchanged: false` even though the sandbox wrote nothing there.
+- Two FFmpeg encodes (4 threads each) and parallel OCR share one CPU, so reported durations
+  grow. Verdicts don't change (frame sampling and OCR are deterministic), and timeouts
+  (300 s) are far above measured stage times (10–19 s).
+- Both ATLAS instances call the same local Ollama. A plan that waits past the 60 s LLM timeout
+  falls back to ATLAS's labelled template strategy. The scenario still runs and is judged the
+  same way, but the strategy text differs from a solo run.
 
 ## 5. Inspect the results
 Every run has its own folder, `data/scenarios/<run_id>/`:
@@ -74,6 +90,6 @@ a signature from the agent's own key, or a claim that contradicts stored records
   about 0.5 s could be missed. The report says so.
 - **Review flags are judgement calls.** The thresholds only flag, so a slow, spread-out shill
   network would go unflagged. It still cannot gain points.
-- **Shared CPU.** A scenario can render at the same time as one normal campaign. Scenario
-  folders keep their MP4s (1.4–2.4 MB per run, measured).
+- **Shared CPU.** A scenario can render at the same time as one normal campaign; run them
+  sequentially for judging (§4). Scenario folders keep their MP4s (1.4–2.4 MB per run, measured).
 - **Local demo only.** There is no authentication; the API refuses non-loopback clients.

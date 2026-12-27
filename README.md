@@ -61,8 +61,9 @@ All owners and businesses are fictional.
   interaction through the bus. All agents share one process, so there is no OS-level isolation.
 
 ## Stack
-FastAPI · Pydantic · SQLAlchemy · SQLite · SSE · React · TypeScript · Vite · Tailwind · React Flow ·
-FFmpeg · Ollama (`qwen3:1.7b`, local). Everything runs offline at zero cost.
+FastAPI · Pydantic · SQLAlchemy · SQLite · SSE · FFmpeg · Tesseract · Ollama (`qwen3:1.7b`, local).
+Everything runs offline at zero cost. The web UI (React · TypeScript · Vite) is Phase 7 and is not in
+the repository yet; today the product is used through the API (`/docs`) and the CLI scripts.
 
 ## Environment (verified 2026-12-27)
 WSL2 Ubuntu, Python 3.12.3, Node 24.14.1, FFmpeg 6.1.1, **Tesseract 5.3.4** (`eng`, `osd`),
@@ -96,7 +97,7 @@ python -m scripts.benchmark     # isolated benchmark (temp data dir)
 Rendered files live in `data/artifacts/<campaign>/<artifact>.mp4` (gitignored, never committed).
 Tests:
 ```bash
-pytest                       # offline suite, incl. real FFmpeg renders and Tesseract OCR (~9 min)
+pytest                       # offline suite, incl. real FFmpeg renders and Tesseract OCR (~18 min measured)
 pytest -m llm -s             # real local Ollama integration test (fails if Ollama is down)
 ruff check . && ruff format --check .
 ```

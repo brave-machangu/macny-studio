@@ -241,3 +241,48 @@ Format: date · tool/model · what was asked · what was produced · what humans
   entered the bottom safe zone).
 - SENTINEL on live renders: NOVA 9/9 (both templates), LUMEN 8/8, ORBIT 8/8, no contradictions.
 
+
+## Incident register (release-candidate audit, 2026-12-27, Claude Opus 5.5)
+A cross-phase index of real development incidents. Each row points to the phase entry above or
+to stored evidence. Nothing here is reconstructed from memory: an incident with no record says so.
+
+| # | Incident | Actual problem | Engineering response | Validation evidence | Remaining limitation |
+|---|---|---|---|---|---|
+| 1 | Qwen expanded "30% off dresses" to "30% OFF ALL DRESSES" | **User-supplied historical evidence** from the initial local Ollama testing (details below); not observed or re-run by Claude Code. The model added "ALL", widening the offer's scope without authorisation | Architecture, not a filter: the model never writes on-screen text. Facts are locked; copy comes only from code-owned placeholder templates (details below) | Exact output through today's guard: rejected (`numeric_value`, `currency_or_percent`, `date_reference`); on-screen text sources listed below; AST test on producer literals | The deny-list alone would **not** catch a number-free paraphrase ("All dresses, made for Harare" → no violation, tested 2026-12-27). Safe today only because free-text fields never reach the video; SENTINEL's OCR checks facts, not scope words |
+| 2 | Qwen omitted the required price scene | Phase 2 live run: the model's plan had no `price` beat although the offer was priced | Required-beat policy check (offer ⇒ dates, priced offer ⇒ price) rejects the output; one retry, then the labelled template fallback | Phase 2 entry: retry was valid, 6/6 runs produced a valid strategy; `tests/test_atlas.py::test_missing_required_beat_is_rejected` | Only known beat rules are enforced; a second failure gives template copy (labelled, not hidden) |
+| 3 | OCR read "30%" as "0%" / "O%" | Phase 3: NOVA serif numerals read as "O%". Phase 4: the 220 px "30%" read as "0%" (conf 93, 3 frames), so a **correct** video was FAILed and an innocent producer penalised | Sans numerals for facts; partial-read rule: a fragment of an approved value never confirms a contradiction | `tests/test_factcheck.py::test_partial_read_of_large_digit_is_not_a_contradiction` (real OCR words). Live, 2026-12-27: NOVA evening recorded `partial_reads: 0% of 30%` (conf 90.5) and still passed 9/9 | A genuinely wrong value that is a fragment of the approved one (e.g. a real "0%") is not auto-FAILed: the missing fact sends it to NEEDS_REVIEW (a human) instead |
+| 4 | OCR misread the original price | Phase 3: the strike-through made "Was $50" read as "$56" | Thinner, translucent strike; no strike on ORBIT's coloured scene; extra OCR variants and crops | Phase 3 OCR run went from 21/24 to 24/24 (min conf 81.6); `tests/test_ocr_smoke.py` | Struck-through numerals remain the weakest OCR case (ADR "failure modes") |
+| 5 | Cancellation stale-state race | Phase 3: the worker's `rollback()` was a no-op, a cached row still said `rendering`, and it overwrote the operator's `cancelled` with `render_failed` | Compare-and-set status updates (`transition_if`) plus `expire_all()` | `tests/test_production_api.py::test_cancel_stops_render_and_releases_nothing`, `::test_invalid_state_transitions_are_rejected`; `tests/test_verification_e2e.py::test_cancellation_during_verification_has_no_effect` | Single worker process; correctness across several workers is not claimed |
+| 6 | Truncated MP4 passed metadata inspection | Phase 4: ffprobe accepted a truncated faststart MP4 as a valid 15 s video; the campaign then stalled as an "infrastructure" error | SENTINEL fully decodes every video; an undecodable file is FAIL `poor_quality`, attributable to the producer | `tests/test_verification_e2e.py` QUICKCUT `short_duration` (truncated export) and `corrupt_output` → FAIL | Full decode costs time (part of the 11–19 s verify stage) |
+| 7 | Benchmark memory measurement was wrong | Phase 3: 720p peak RSS reported ≈ 47 MB because a later `ffmpeg -version` overwrote the wrapper's log | Wrapper records encodes only; direct re-measurement | 359–402 MB measured; `PERFORMANCE_REPORT.md` states the method | Measures the FFmpeg process only, not Python or Tesseract |
+| 8 | Scenario isolation wrote to a scratch main DB | Phase 6: `model_copy` kept cached DB/key paths, so the first sandbox wrote into the main DB of a scratch data dir; the read-only fingerprint caught it (`unchanged=False`). The real `data/macny.db` was never involved | Settings rebuilt from fields, `assert_isolated` guard refuses any sandbox path that resolves to primary data | `tests/test_scenarios.py::test_sandbox_settings_cannot_point_at_primary_data`, `::test_three_scenarios_pass_in_isolation_and_leave_primary_data_untouched`; live runs report `unchanged=True` | The fingerprint detects writes, it cannot block them; a normal campaign running at the same time also changes it (see JUDGE_QUICKSTART) |
+| 9 | LUMEN showed an empty product frame while OCR passed | Phase 3B: the opaque card was drawn over the photo (images render below boxes). Latent since Phase 3 because no image existed; SENTINEL reads text, so 8/8 facts passed | `Scene.underlay_boxes` draws the card under the photo | Found by looking at frames; `tests/test_assets_v2.py::test_lumen_photo_is_actually_visible_in_rendered_frames` (real render, pixel spread) | SENTINEL still cannot judge non-text visual quality; the pixel test covers LUMEN only |
+| 10 | AI-generated fashion assets | Phase 3B: 4 supplied images (light logo, hero, flat lay, detail) | Catalogue v2 validation (SHA-256, real size, magic bytes, licence/source, no text, model release), recorded `ai_generated`, merged unchanged from the delivered catalogue | `sha256sum -c` 4/4; catalogue entries identical to the delivered file; SENTINEL NOVA 9/9 (both templates), LUMEN 8/8, ORBIT 8/8 | Licence "owned" and the creator text are the supplier's statements, not verified here; files carry no C2PA provenance; `catalog.json` contains a personal name (flagged for review before publication) |
+
+### Incident 1 in detail: scope expansion ("ALL DRESSES")
+- **Evidence (user-supplied, 2026-12-27):** recovered by the team from a ChatGPT conversation
+  documenting the initial local Ollama testing, before this repository's structured pipeline.
+  Prompt: *"Create a 15-second advertisement for a fictional Harare boutique called Macny
+  Fashion offering 30% off dresses this Friday."* Qwen output: *"30% OFF ALL DRESSES THIS
+  FRIDAY!"* The brief said "dresses"; "ALL" is an unauthorised promotional condition. No raw
+  model log of that run is stored here.
+- **Why it cannot reach a MACNY Studio video:**
+  1. *Locked facts.* Discount, product, prices, dates and CTA are structured brief fields,
+     locked at submission (`facts_sha256`, `before_flush` guard). The model never receives a
+     free-form "write the ad" task.
+  2. *Controlled templates.* Every on-screen line is a code-owned template in
+     `core/storyline.py` (`HOOKS`, `BEATS`), e.g. `"{{discount}} off {{product}}"` renders
+     "30% off Summer dresses". The model only *picks* hook, beats and tone from a
+     per-campaign enum schema; code fills the placeholders.
+  3. *Free text stays off screen.* The two free-text fields (`creative_angle`,
+     `audience_insight`) are stored in the plan for audit and are read by no producer
+     (checked with grep, 2026-12-27). They are still screened by `core/claims.py`.
+  4. *Business text is guarded too.* The CTA is written by the business and checked with
+     `check_approved_text` (scope expansion, numbers, weekdays outside the campaign dates).
+  5. *Producer literals.* An AST test allows only placeholders plus an approved literal list
+     in studio templates.
+- **Limitation, stated plainly:** the `scope_expansion` deny-list covers "everything",
+  "storewide", "all items/products/stock/ranges/collections", "entire" and similar, but not
+  "all dresses" or "every dress". If a future change ever put model free text on screen,
+  this incident could recur. Keep free text off screen, or switch that guard to an allowlist.
+
