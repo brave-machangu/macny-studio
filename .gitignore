@@ -29,6 +29,8 @@ frontend/dist/
 *.sqlite3
 *.sqlite
 data/
+# Source data for the web interface is not runtime data: keep it tracked.
+!frontend/src/data/
 output/
 backend/output/
 renderer/output/
