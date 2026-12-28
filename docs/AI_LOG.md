@@ -357,3 +357,15 @@ to stored evidence. Nothing here is reconstructed from memory: an incident with 
 - **Honesty constraint kept:** the 30%/70% tiles are parsed from SENTINEL's recorded explanation
   and shown only when that text exists. No value is computed or assumed by the UI.
 - Details are in `docs/FRONTEND_TYPOGRAPHY_CORRECTION.md`.
+
+## Final release verification (2026-12-28, Claude Opus 5.5)
+- **Fresh clone of the release candidate:**
+  - Clean install; 316 offline tests and 1 real-Ollama test passed.
+  - 21/21 browser checks passed, including a real campaign and all three scenarios
+    ("Defence succeeded": 16/16, 16/16, 14/14).
+- **Mistake caught:** the clone exposed one of my mistakes. The root `data/` ignore rule (meant for
+  runtime data) had silently excluded `frontend/src/data/demoBrief.json`, so a fresh clone could
+  not build. My earlier "clean working tree" checks only looked at tracked files. Fixed by
+  re-including `frontend/src/data/`; runtime data stays ignored.
+- **Submission drafts:** written from the final-candidate results only. See
+  `docs/FINAL_RELEASE_REPORT.md`.
