@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import type { Agent, TimelineEvent } from "../api/types";
 import { discoveryRuns } from "../lib/events";
 import { humanize } from "../lib/format";
-import { Badge, cx, Empty, Table } from "./ui";
+import { Badge, cx, Empty, Table, Tabs } from "./ui";
 
 const FACTORS: [string, string][] = [
   ["fit", "Capability fit"],
@@ -27,19 +27,10 @@ export function DiscoveryPanel({ events, agents }: { events: TimelineEvent[]; ag
   const excluded = run.candidates.filter((c) => !c.eligible);
   return (
     <div>
-      <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Discovery runs">
-        {runs.map((r) => (
-          <button
-            key={r.runId}
-            role="tab"
-            aria-selected={r.runId === run.runId}
-            onClick={() => setSelected(r.runId)}
-            className={cx("min-h-11 rounded-lg px-4 text-body font-medium", r.runId === run.runId ? "bg-ink text-white" : "bg-stone-100 text-muted hover:text-text")}
-          >
-            {labels.get(r.runId)}
-          </button>
-        ))}
+      <div className="mb-4">
+        <Tabs tabs={runs.map((r) => ({ id: r.runId, label: labels.get(r.runId) ?? r.role }))} value={run.runId} onChange={setSelected} label="Discovery runs" idPrefix="disc" />
       </div>
+      <div id="disc-panel" role="tabpanel" aria-labelledby={`disc-tab-${run.runId}`}>
       <p className="mb-2 text-lead">
         Selected: <span className="font-semibold">{run.selected ?? "none"}</span>
         {run.eligibleCount !== null && (
@@ -119,6 +110,7 @@ export function DiscoveryPanel({ events, agents }: { events: TimelineEvent[]; ag
           </ul>
         </details>
       )}
+      </div>
     </div>
   );
 }

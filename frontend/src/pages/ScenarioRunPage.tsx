@@ -148,7 +148,15 @@ function ReportView({ report, events }: { report: ScenarioReport; events: Timeli
   return (
     <div className="space-y-6">
       <OutcomePanel report={report} events={events} />
-      <Section title="Checks against stored evidence">
+      {/* Collapsed only when every check passed; any failure opens it. */}
+      <details className="rounded-lg border border-line bg-panel" open={report.checks.some((c) => !c.passed)}>
+        <summary className="flex min-h-14 cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 px-6 py-3 max-sm:px-4">
+          <h2 className="text-section font-semibold tracking-tight">Checks against stored evidence</h2>
+          <Badge tone={report.checks.every((c) => c.passed) ? "success" : "danger"}>
+            {report.checks.filter((c) => c.passed).length} of {report.checks.length} passed
+          </Badge>
+        </summary>
+        <div className="border-t border-line p-6 max-sm:p-4">
         <Table caption="Scenario checks">
           <thead>
             <tr>
@@ -180,7 +188,8 @@ function ReportView({ report, events }: { report: ScenarioReport; events: Timeli
             })}
           </tbody>
         </Table>
-      </Section>
+        </div>
+      </details>
       <div className="grid grid-cols-1 gap-6">
         <Section title="Reputation before and after" description="All participants start at 50 in the fresh sandbox.">
           <ReputationTable report={report} />

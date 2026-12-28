@@ -1,5 +1,5 @@
-import { AlertTriangle, Loader2 } from "lucide-react";
-import type { ButtonHTMLAttributes, KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
+import { AlertTriangle, ChevronRight, Loader2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { ApiError } from "../api/client";
 import type { Tone } from "../lib/events";
 
@@ -191,6 +191,28 @@ export function Tabs<T extends string>({
   label: string;
   idPrefix: string;
 }) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  const measure = useCallback(() => {
+    const el = listRef.current;
+    if (el) setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+  useEffect(() => {
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [measure]);
+  useEffect(() => {
+    // Keep the selected tab visible inside the strip, scrolling horizontally only (never the page).
+    const list = listRef.current;
+    const tab = document.getElementById(`${idPrefix}-tab-${value}`);
+    if (list && tab) {
+      if (tab.offsetLeft < list.scrollLeft) list.scrollLeft = tab.offsetLeft;
+      else if (tab.offsetLeft + tab.offsetWidth > list.scrollLeft + list.clientWidth) list.scrollLeft = tab.offsetLeft + tab.offsetWidth - list.clientWidth;
+    }
+    measure();
+  }, [idPrefix, value, measure]);
+
   function onKey(e: ReactKeyboardEvent<HTMLDivElement>) {
     const i = tabs.findIndex((t) => t.id === value);
     const next = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : null;
@@ -201,7 +223,8 @@ export function Tabs<T extends string>({
     document.getElementById(`${idPrefix}-tab-${t.id}`)?.focus();
   }
   return (
-    <div role="tablist" aria-label={label} onKeyDown={onKey} className="flex gap-1 overflow-x-auto border-b border-line">
+    <div className="relative">
+    <div ref={listRef} role="tablist" aria-label={label} onKeyDown={onKey} onScroll={measure} className="flex gap-1 overflow-x-auto border-b border-line">
       {tabs.map((t) => {
         const selected = t.id === value;
         return (
@@ -224,6 +247,13 @@ export function Tabs<T extends string>({
           </button>
         );
       })}
+    </div>
+    {/* More tabs off-screen (phones): a fade and an arrow cue at the edge that still has hidden tabs. */}
+    {more && (
+      <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 flex w-14 items-center justify-end bg-gradient-to-l from-canvas via-canvas/90 to-transparent pb-px pr-1 text-muted">
+        <ChevronRight className="size-5" />
+      </div>
+    )}
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, ApiError } from "../api/client";
 import type { ScenarioName, ScenarioResult, ScenarioRunBrief } from "../api/types";
-import { Badge, Button, Empty, ErrorNotice, Loading, Notice, PageHeader, Section, Table } from "../components/ui";
+import { Badge, Button, Empty, ErrorNotice, Loading, PageHeader, Section, Table } from "../components/ui";
 import type { Tone } from "../lib/events";
 import { formatDateTime, formatMs } from "../lib/format";
 import { useAsync } from "../lib/hooks";
@@ -102,15 +102,18 @@ export default function TrustCentre() {
     <>
       <PageHeader
         title="Trust Centre"
-        description="Three controlled attacks against the real application, each in its own isolated sandbox. Outcomes are decided by checks against stored evidence, not by this page."
+        description="Three attacks on the real application. Each result is decided by checks against recorded evidence."
       />
-      <Notice>
-        <strong>Why isolated?</strong> Each run starts a fresh copy of the application with its own database and keys under{" "}
-        <span className="font-mono">data/scenarios/&lt;run_id&gt;/</span>, with every agent at the neutral 50. Your normal
-        campaigns and scores are never written; the report includes a read-only fingerprint of the main database taken before and
-        after. Run demonstrations one at a time, and avoid starting a normal campaign during one: they share this computer's CPU
-        and local model.
-      </Notice>
+      <details className="rounded-lg border border-line bg-panel px-5 py-1">
+        <summary className="flex min-h-11 cursor-pointer items-center text-body font-medium text-text">How the demonstrations are isolated</summary>
+        <p className="pb-4 pt-1 text-body text-muted">
+          Each run starts a fresh copy of the application with its own database and keys under{" "}
+          <span className="font-mono text-meta">data/scenarios/&lt;run_id&gt;/</span>, with every agent at the neutral 50. Your normal
+          campaigns and scores are never written; the report includes a read-only fingerprint of the main database taken before and
+          after. Run demonstrations one at a time, and avoid starting a normal campaign during one: they share this computer&apos;s CPU
+          and local model.
+        </p>
+      </details>
       {active && (
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-body text-sky-900" role="status">
           A demonstration is running: <strong>{active.scenario.replace("_", " ")}</strong>. Others are disabled until it finishes.
