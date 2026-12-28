@@ -21,7 +21,7 @@ function NavItem({ to, icon, children, end }: { to: string; icon: ReactNode; chi
       end={end}
       className={({ isActive }) =>
         cx(
-          "flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-colors",
+          "flex min-h-11 items-center gap-3 rounded-lg px-3 text-lead font-medium transition-colors max-md:min-h-10 max-md:px-2.5 max-md:text-body",
           isActive ? "bg-ink-3 text-white" : "text-stone-400 hover:bg-ink-2 hover:text-stone-100",
         )
       }
@@ -43,8 +43,8 @@ function HealthIndicator() {
       ]
     : [["API", error ? false : null]];
   return (
-    <div className="space-y-1 border-t border-ink-3 px-3 py-3 text-xs text-stone-400" aria-label="Local services">
-      <p className="mb-1 text-[11px] uppercase tracking-wide text-stone-400">Local services</p>
+    <div className="space-y-1.5 border-t border-ink-3 px-4 py-4 text-meta text-stone-400" aria-label="Local services">
+      <p className="mb-1 text-meta font-medium text-stone-300">Local services</p>
       {items.map(([name, ok]) => (
         <div key={name} className="flex items-center justify-between">
           <span>{name}</span>
@@ -55,7 +55,7 @@ function HealthIndicator() {
         </div>
       ))}
       {data?.ollama && data.ollama !== "ok" && (
-        <p className="pt-1 text-[11px] text-stone-400">Without Ollama, ATLAS uses its labelled template strategy.</p>
+        <p className="pt-1 text-meta text-stone-400">Without Ollama, ATLAS uses its labelled template strategy.</p>
       )}
     </div>
   );
@@ -64,27 +64,27 @@ function HealthIndicator() {
 export default function App() {
   return (
     <div className="flex h-full min-h-screen">
-      <a href="#main" className="sr-only z-50 rounded bg-white px-3 py-2 text-sm focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
+      <a href="#main" className="sr-only z-50 rounded bg-white px-3 py-2 text-body focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
         Skip to content
       </a>
-      <aside className="sticky top-0 flex h-screen w-56 shrink-0 flex-col bg-ink text-stone-200 max-md:hidden">
-        <div className="px-4 py-4">
-          <p className="text-sm font-semibold tracking-tight text-white">MACNY Studio</p>
-          <p className="text-[11px] text-stone-400">Verified AI video production</p>
+      <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col bg-ink text-stone-200 max-md:hidden">
+        <div className="px-5 pb-5 pt-6">
+          <p className="text-sub font-semibold tracking-tight text-white">MACNY Studio</p>
+          <p className="mt-0.5 text-meta text-stone-400">Verified AI video production</p>
         </div>
-        <nav className="flex-1 space-y-0.5 px-2" aria-label="Workspaces">
-          <NavItem to="/" end icon={<Clapperboard className="size-4" aria-hidden />}>
+        <nav className="flex-1 space-y-1 px-3" aria-label="Workspaces">
+          <NavItem to="/" end icon={<Clapperboard className="size-5" aria-hidden />}>
             Campaign Studio
           </NavItem>
-          <NavItem to="/agents" icon={<Users className="size-4" aria-hidden />}>
+          <NavItem to="/agents" icon={<Users className="size-5" aria-hidden />}>
             AI Workforce
           </NavItem>
-          <NavItem to="/trust" icon={<ShieldCheck className="size-4" aria-hidden />}>
+          <NavItem to="/trust" icon={<ShieldCheck className="size-5" aria-hidden />}>
             Trust Centre
           </NavItem>
         </nav>
         <HealthIndicator />
-        <p className="px-4 pb-3 text-[11px] text-stone-400">Local demo · synthetic businesses only</p>
+        <p className="px-5 pb-4 text-meta text-stone-400">Local demo · synthetic businesses only</p>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <nav className="flex gap-1 bg-ink px-3 py-2 md:hidden" aria-label="Workspaces">
@@ -92,7 +92,7 @@ export default function App() {
           <NavItem to="/agents" icon={<Users className="size-4" aria-hidden />}>Workforce</NavItem>
           <NavItem to="/trust" icon={<ShieldCheck className="size-4" aria-hidden />}>Trust</NavItem>
         </nav>
-        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 outline-none [overflow-anchor:none] md:px-8">
+        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-7 outline-none [overflow-anchor:none] md:px-10">
           <Suspense fallback={<Loading />}>
           <Routes>
             <Route path="/" element={<Studio />} />

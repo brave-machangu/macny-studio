@@ -33,8 +33,9 @@ npm run dev          # then open http://127.0.0.1:5173
 ```
 The page opens on the **Campaign Studio**. Click **Load Macny Fashion demo**, then **Submit brief
 and lock facts**, review the locked facts and click **Start autonomous execution**. You land on the
-live workspace: agent network, live events, the video, SENTINEL's evidence, the approve, reject
-and stop controls, and Trust Replay. A campaign takes about 1–2 minutes on this hardware.
+live workspace. The **Overview** tab shows the video beside your decision (approve, reject or
+download, plus Stop while work is running). The other tabs are **Agent network**, **Activity**,
+**Verification** (SENTINEL's evidence) and **Trust Replay**. A campaign takes about 1–2 minutes on this hardware.
 
 The **Trust Centre** runs the three demonstrations below with a **Run** button each, shows live
 events and elapsed time, then the report with checks, reputation before and after, and evidence.

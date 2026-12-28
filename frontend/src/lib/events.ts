@@ -66,33 +66,33 @@ export type Tone = "neutral" | "active" | "success" | "warning" | "danger" | "in
 export function stageSummary(status: string): { label: string; tone: Tone; detail: string } {
   switch (status) {
     case "submitted":
-      return { label: "Ready", tone: "neutral", detail: "Facts are locked. Start execution when ready." };
+      return { label: "Ready", tone: "neutral", detail: "Your facts are locked. Start the agents when you are ready." };
     case "planning":
-      return { label: "Planning", tone: "active", detail: "ATLAS is writing the creative strategy with the local LLM." };
+      return { label: "Planning", tone: "active", detail: "ATLAS is writing the creative strategy." };
     case "discovering":
-      return { label: "Discovering partners", tone: "active", detail: "ATLAS is ranking producers and verifiers by capability and evidence." };
+      return { label: "Discovering partners", tone: "active", detail: "ATLAS is choosing a producer and a verifier." };
     case "planned":
-      return { label: "Planned", tone: "active", detail: "Plan stored; the render is being queued." };
+      return { label: "Planned", tone: "active", detail: "The plan is ready; the video render is starting." };
     case "rendering":
-      return { label: "Rendering", tone: "active", detail: "The selected producer is rendering the MP4 with FFmpeg." };
+      return { label: "Rendering", tone: "active", detail: "The producer is rendering your video." };
     case "awaiting_verification":
     case "verifying":
-      return { label: "Verifying", tone: "active", detail: "SENTINEL is independently inspecting the actual video file." };
+      return { label: "Verifying", tone: "active", detail: "SENTINEL is checking every fact on screen against your brief." };
     case "verification_failed":
     case "reassigning":
-      return { label: "Recovering", tone: "warning", detail: "Verification failed; ATLAS is reassigning the work to another producer." };
+      return { label: "Recovering", tone: "warning", detail: "The video failed its checks, so ATLAS is moving the work to another producer." };
     case "needs_review":
-      return { label: "Needs human review", tone: "warning", detail: "Verification was inconclusive. A human must decide, acknowledging the uncertainty." };
+      return { label: "Needs human review", tone: "warning", detail: "The checks were inconclusive. Review the evidence and decide." };
     case "verified":
-      return { label: "Awaiting approval", tone: "info", detail: "SENTINEL passed the video. Nothing is released without an explicit human approval." };
+      return { label: "Awaiting approval", tone: "info", detail: "Your advertisement passed every check and is ready for your review." };
     case "approved":
-      return { label: "Approved", tone: "success", detail: "A human approved these exact verified bytes." };
+      return { label: "Approved", tone: "success", detail: "Your advertisement has been approved." };
     case "released":
-      return { label: "Released", tone: "success", detail: "The approved file is available for download." };
+      return { label: "Released", tone: "success", detail: "Your advertisement has been approved and is ready to download." };
     case "cancelled":
-      return { label: "Cancelled", tone: "neutral", detail: "Stopped by an operator. Completed evidence is preserved." };
+      return { label: "Cancelled", tone: "neutral", detail: "This campaign was stopped. Completed evidence is kept." };
     case "human_rejected":
-      return { label: "Rejected", tone: "danger", detail: "A human rejected the video with a recorded reason." };
+      return { label: "Rejected", tone: "danger", detail: "You rejected this advertisement. Your reason is on record." };
     case "planning_failed":
       return { label: "Planning failed", tone: "danger", detail: "No valid plan could be produced." };
     case "render_failed":

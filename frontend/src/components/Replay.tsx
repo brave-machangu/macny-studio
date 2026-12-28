@@ -52,7 +52,7 @@ export function Replay({ events }: { events: TimelineEvent[] }) {
           Next decision
         </Button>
         <Button variant="ghost" aria-label="Latest event" onClick={() => go(events.length - 1)} icon={<ChevronLast className="size-4" aria-hidden />} />
-        <span className="ml-auto text-xs text-muted" aria-live="polite">
+        <span className="ml-auto text-label text-muted" aria-live="polite">
           Event {clamp(index) + 1} of {events.length} · sequence #{e.id}
         </span>
       </div>
@@ -68,13 +68,13 @@ export function Replay({ events }: { events: TimelineEvent[] }) {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div>
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold">{e.agent?.handle ?? "SYSTEM"}</span>
-            <span className="font-mono text-xs text-muted">{e.type}</span>
+            <span className="text-sub font-semibold">{e.agent?.handle ?? "SYSTEM"}</span>
+            <span className="font-mono text-meta text-muted">{e.type}</span>
             <Badge tone={outcomeTone(e.outcome)}>{e.outcome}</Badge>
             {isSignificant(e) && <Badge tone="info">decision</Badge>}
             {e.fixture && <Badge tone="warning">test fixture step</Badge>}
           </div>
-          <p className="text-sm leading-relaxed text-text">{e.explanation || "No explanation recorded."}</p>
+          <p className="text-lead text-text">{e.explanation || "No explanation recorded."}</p>
           <div className="mt-4">
             <KeyValue
               items={[
@@ -89,19 +89,19 @@ export function Replay({ events }: { events: TimelineEvent[] }) {
         </div>
         <div className="space-y-4">
           <div>
-            <p className="mb-1 text-xs font-medium text-muted">Reputation</p>
+            <p className="mb-1 text-label font-semibold text-text">Reputation</p>
             {rep ? (
-              <p className="text-sm">
+              <p className="text-body">
                 <span className="font-semibold">{rep.agent ?? "Agent"}</span> {rep.before ?? "?"} → {rep.after ?? "?"}
                 {rep.delta !== null && <span className="ml-1 font-mono">({signed(rep.delta)})</span>}
                 {rep.rule && <span className="ml-1 text-muted">· {rep.rule}</span>}
               </p>
             ) : (
-              <p className="text-sm text-faint">No reputation change recorded on this event.</p>
+              <p className="text-body text-faint">No reputation change recorded on this event.</p>
             )}
           </div>
           <div>
-            <p className="mb-1 text-xs font-medium text-muted">Evidence references</p>
+            <p className="mb-1 text-label font-semibold text-text">Evidence references</p>
             {e.evidence_refs?.length ? (
               <ul className="space-y-0.5">
                 {e.evidence_refs.map((r) => (
@@ -111,13 +111,13 @@ export function Replay({ events }: { events: TimelineEvent[] }) {
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-faint">None recorded.</p>
+              <p className="text-body text-faint">None recorded.</p>
             )}
           </div>
           {e.data && (
             <details>
-              <summary className="cursor-pointer text-xs font-medium text-muted">Recorded event data</summary>
-              <pre className="mt-1 max-h-56 overflow-auto rounded bg-stone-50 p-2 text-[11px] leading-snug">{JSON.stringify(e.data, null, 2)}</pre>
+              <summary className="flex min-h-11 cursor-pointer items-center text-body font-medium text-text">Recorded event data</summary>
+              <pre className="mt-1 max-h-56 overflow-auto rounded bg-stone-50 p-2 text-meta leading-snug">{JSON.stringify(e.data, null, 2)}</pre>
             </details>
           )}
         </div>

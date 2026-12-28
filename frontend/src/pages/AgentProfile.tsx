@@ -21,7 +21,7 @@ export default function AgentProfile() {
 
   return (
     <>
-      <Link to="/agents" className="mb-3 inline-flex items-center gap-1 text-xs text-muted hover:text-text">
+      <Link to="/agents" className="mb-2 inline-flex min-h-11 items-center gap-1.5 text-body font-medium text-muted hover:text-text">
         <ArrowLeft className="size-3.5" aria-hidden /> AI Workforce
       </Link>
       <PageHeader
@@ -47,25 +47,25 @@ export default function AgentProfile() {
               ["Registered", formatDateTime(a.created_at)],
             ]}
           />
-          <p className="mb-1 mt-4 text-xs font-medium text-muted">Capabilities</p>
+          <p className="mb-2 mt-5 text-label font-semibold text-text">Capabilities</p>
           <div className="flex flex-wrap gap-1">
             {a.capabilities.map((c) => (
-              <span key={c} className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[11px] text-stone-700">
+              <span key={c} className="rounded-md bg-stone-100 px-2 py-0.5 font-mono text-meta text-stone-700">
                 {c}
               </span>
             ))}
           </div>
-          <p className="mb-1 mt-4 text-xs font-medium text-muted">Permissions (scopes)</p>
+          <p className="mb-2 mt-5 text-label font-semibold text-text">Permissions (scopes)</p>
           <div className="flex flex-wrap gap-1">
             {a.permissions.map((p) => (
-              <span key={p} className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[11px] text-emerald-800">
+              <span key={p} className="rounded-md bg-emerald-50 px-2 py-0.5 font-mono text-meta text-emerald-800">
                 {p}
               </span>
             ))}
           </div>
           <details className="mt-4">
-            <summary className="cursor-pointer text-xs text-muted">Public key (Ed25519)</summary>
-            <p className="mt-1 break-all font-mono text-[11px]">{a.public_key}</p>
+            <summary className="flex min-h-11 cursor-pointer items-center text-body font-medium text-text">Public key (Ed25519)</summary>
+            <p className="mt-1 break-all font-mono text-meta">{a.public_key}</p>
           </details>
         </Section>
 
@@ -73,7 +73,7 @@ export default function AgentProfile() {
           {history.loading && !history.data && <Loading />}
           <ErrorNotice error={history.error} />
           {history.data && <ReputationChart start={history.data.neutral_start} ledger={ledger} />}
-          <p className="mt-2 text-xs text-muted">Verified work recorded: {verifiedWork.length} verification-backed change{verifiedWork.length === 1 ? "" : "s"}.</p>
+          <p className="mt-2 text-meta text-muted">Verified work recorded: {verifiedWork.length} verification-backed change{verifiedWork.length === 1 ? "" : "s"}.</p>
         </Section>
       </div>
 
@@ -96,9 +96,9 @@ export default function AgentProfile() {
               {ledger.map((l) => (
                 <tr key={l.id}>
                   <td className="whitespace-nowrap text-muted">{formatDateTime(l.created_at)}</td>
-                  <td className="font-mono text-xs">{l.rule_id}</td>
+                  <td className="font-mono text-meta">{l.rule_id}</td>
                   <td className={`text-right font-mono ${l.delta < 0 ? "text-red-700" : "text-emerald-800"}`}>{signed(l.delta)}</td>
-                  <td className="whitespace-nowrap font-mono text-xs">
+                  <td className="whitespace-nowrap font-mono text-meta">
                     {l.previous_score} → {l.new_score}
                   </td>
                   <td>
@@ -106,12 +106,12 @@ export default function AgentProfile() {
                       {l.evidence_type}:{l.evidence_id.slice(0, 8)}
                     </Mono>
                     {l.campaign_id && (
-                      <Link to={`/campaigns/${l.campaign_id}`} className="ml-2 text-xs text-brand hover:underline">
+                      <Link to={`/campaigns/${l.campaign_id}`} className="ml-2 text-meta text-brand hover:underline">
                         campaign
                       </Link>
                     )}
                   </td>
-                  <td className="text-xs text-muted">{l.explanation}</td>
+                  <td className="text-meta text-muted">{l.explanation}</td>
                 </tr>
               ))}
             </tbody>
@@ -123,12 +123,12 @@ export default function AgentProfile() {
         <Section title="Reviews received" description={reviews.data?.note ?? "Reviews are feedback only."}>
           {reviews.data && reviews.data.reviews.length === 0 && <Empty title="No reviews" />}
           {reviews.data && reviews.data.reviews.length > 0 && (
-            <ul className="space-y-2 text-sm">
+            <ul className="space-y-2 text-body">
               {reviews.data.reviews.map((r, i) => (
                 <li key={r.id ?? i} className="rounded border border-line px-2 py-1.5">
                   <span className="font-medium">{r.reviewer_handle ?? r.source ?? "reviewer"}</span> · {r.rating ?? "?"}★ ·{" "}
                   <Badge tone={r.status === "accepted" ? "success" : "danger"}>{r.status ?? "—"}</Badge>
-                  {r.reasons?.length ? <p className="text-xs text-muted">{r.reasons.join("; ")}</p> : null}
+                  {r.reasons?.length ? <p className="text-meta text-muted">{r.reasons.join("; ")}</p> : null}
                 </li>
               ))}
             </ul>
@@ -148,11 +148,11 @@ export default function AgentProfile() {
                 {Object.entries(rules.data.rules).map(([id, r]) => (
                   <tr key={id}>
                     <td>
-                      <span className="font-mono text-xs">{id}</span>
-                      <p className="text-xs text-muted">{r.description}</p>
+                      <span className="font-mono text-meta">{id}</span>
+                      <p className="text-meta text-muted">{r.description}</p>
                     </td>
                     <td className="text-right font-mono">{signed(r.delta)}</td>
-                    <td className="text-xs text-muted">{r.evidence_type}</td>
+                    <td className="text-meta text-muted">{r.evidence_type}</td>
                   </tr>
                 ))}
               </tbody>

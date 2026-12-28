@@ -5,7 +5,7 @@ import { api, urls } from "../api/client";
 import type { ScenarioReport, ScenarioRunStatusView, TimelineEvent } from "../api/types";
 import { EventFeed } from "../components/EventFeed";
 import { Replay } from "../components/Replay";
-import { Badge, Button, Empty, ErrorNotice, KeyValue, Loading, Mono, PageHeader, Section, Table } from "../components/ui";
+import { Badge, Button, Empty, ErrorNotice, KeyValue, Loading, Mono, PageHeader, Section, Table, Tabs } from "../components/ui";
 import { lastId, mergeEvents } from "../lib/events";
 import { display, formatElapsed, formatMs, signed } from "../lib/format";
 import { useNow } from "../lib/hooks";
@@ -39,7 +39,7 @@ function ReputationTable({ report }: { report: ScenarioReport }) {
               <td className={`text-right font-mono ${passed ? "" : before !== undefined && after < before ? "text-red-700" : after > (before ?? after) ? "text-emerald-800" : ""}`}>
                 {before !== undefined ? signed(Math.round((after - before) * 10) / 10) : "—"}
               </td>
-              <td className="text-xs">
+              <td className="text-label">
                 {changes.length === 0 ? (
                   <span className="text-muted">none</span>
                 ) : (
@@ -49,7 +49,7 @@ function ReputationTable({ report }: { report: ScenarioReport }) {
                         {c.rule} {signed(c.delta)}
                       </span>
                       {c.explanation && <span className="block text-muted">{c.explanation}</span>}
-                      <span className="block break-all text-faint">evidence {c.evidence}</span>
+                      <span className="block break-all font-mono text-meta text-muted">evidence {c.evidence}</span>
                     </div>
                   ))
                 )}
@@ -62,6 +62,19 @@ function ReputationTable({ report }: { report: ScenarioReport }) {
   );
 }
 
+const fmt = (n: number | undefined) => (n === undefined ? "—" : Number.isInteger(n) ? String(n) : n.toFixed(1));
+const humanRule = (rule: string) => rule.replace(/_/g, " ");
+
+function Metric({ label, value, note, tone, small }: { label: string; value: string; note?: string; tone?: "danger"; small?: boolean }) {
+  return (
+    <div className="rounded-lg border border-line bg-panel px-5 py-4">
+      <p className="text-label font-medium text-muted">{label}</p>
+      <p className={`mt-1 font-semibold tracking-tight [overflow-wrap:anywhere] ${small ? "text-section leading-[2.5rem]" : "text-metric"} ${tone === "danger" ? "text-red-700" : "text-text"}`}>{value}</p>
+      {note && <p className="mt-1 text-meta text-muted">{note}</p>}
+    </div>
+  );
+}
+
 /** The story of the run, from recorded fields only: result, reputation ledger explanations,
  * producer selections from discovery events, and the fixture's attempted actions. */
 function OutcomePanel({ report, events }: { report: ScenarioReport; events: TimelineEvent[] }) {
@@ -71,29 +84,47 @@ function OutcomePanel({ report, events }: { report: ScenarioReport; events: Time
     .filter((e) => e.type === "discovery.partner_selected" && (e.data ?? {})["role"] === "producer")
     .map((e) => String((e.data ?? {})["selected"] ?? ""))
     .filter(Boolean);
+    // Parsed from SENTINEL's recorded explanation ("shows 70% (percent) but approved is 30%"); never assumed.
+  const contradiction = report.reputation.changes
+    .map((c) => /shows (\S+) \((\w+)\) but approved is ([^.\s]+)/.exec(c.explanation ?? ""))
+    .filter(Boolean)
+    .map((m) => ({ shown: m![1]!, kind: m![2] === "percent" ? "discount" : m![2]!, approved: m![3]! }))[0];
   const penalised = Object.keys(report.reputation.final).filter((h) => (report.reputation.final[h] ?? 0) < (report.reputation.initial[h] ?? 0));
   return (
-    <section aria-label="Outcome" className={`rounded-lg border-2 px-5 py-4 ${passed ? "border-emerald-600 bg-emerald-50/60" : report.result === "fail" ? "border-red-600 bg-red-50/60" : "border-amber-500 bg-amber-50/60"}`}>
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted">Outcome</p>
-      <p className="mt-1 text-xl font-semibold text-text">
+    <section aria-label="Outcome" className={`rounded-xl border-2 px-6 py-5 max-sm:px-4 ${passed ? "border-emerald-600 bg-emerald-50/60" : report.result === "fail" ? "border-red-600 bg-red-50/60" : "border-amber-500 bg-amber-50/60"}`}>
+      <h2 className="text-title font-semibold tracking-tight text-text max-sm:text-[1.75rem]">
         {passed ? "Defence succeeded" : report.result === "fail" ? "Defence failed" : "Inconclusive evidence"}
-        <span className="ml-2 text-sm font-normal text-muted">{report.explanation}</span>
+      </h2>
+      <p className="mt-2 max-w-3xl text-lead text-text">
+        {report.explanation}
+        {adFailed && passed && " The bad advertisement failed verification. That failure is the defence working, not a fault."}
       </p>
-      {adFailed && passed && <p className="mt-1 text-sm text-text">The bad advertisement failed verification. That failure is the defence working, not a fault.</p>}
-      <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-3 text-sm md:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {contradiction && (
+          <>
+            <Metric label={`Approved ${contradiction.kind}`} value={contradiction.approved} note="Locked in the brief" />
+            <Metric label="Shown in the video" value={contradiction.shown} note="Read from the video by OCR" tone="danger" />
+          </>
+        )}
+        {penalised.map((h) => (
+          <Metric key={h} label={`${h} reputation`} value={`${fmt(report.reputation.initial[h])} → ${fmt(report.reputation.final[h])}`} note="Penalties backed by recorded evidence" />
+        ))}
+        {producers.length > 1 && <Metric small label="Producer" value={producers.join(" → ")} note={`Reassigned once; replacement ${producers[producers.length - 1]}`} />}
+      </div>
+      <dl className="mt-6 grid grid-cols-1 gap-x-8 gap-y-4 text-body md:grid-cols-2">
         {report.reputation.changes
           .filter((c) => c.delta < 0)
           .map((c, i) => (
             <div key={i}>
-              <dt className="text-xs font-medium text-muted">
-                {c.agent} · {c.rule} {signed(c.delta)}
+              <dt className="text-label font-semibold text-text">
+                {c.agent} · {humanRule(c.rule)} {signed(c.delta)}
               </dt>
-              <dd className="text-text">{c.explanation}</dd>
+              <dd className="text-muted">{c.explanation}</dd>
             </div>
           ))}
         {producers.length > 1 && (
           <div>
-            <dt className="text-xs font-medium text-muted">Producer selection (discovery events)</dt>
+            <dt className="text-label font-semibold text-text">Producer selection (discovery events)</dt>
             <dd className="text-text">
               {producers.join(" → ")} <span className="text-muted">(reassigned once; replacement: {producers[producers.length - 1]})</span>
             </dd>
@@ -101,7 +132,7 @@ function OutcomePanel({ report, events }: { report: ScenarioReport; events: Time
         )}
         {penalised.length > 0 && (
           <div>
-            <dt className="text-xs font-medium text-muted">Reputation, before → after</dt>
+            <dt className="text-label font-semibold text-text">Reputation, before → after</dt>
             <dd className="text-text">
               {penalised.map((h) => `${h} ${report.reputation.initial[h]} → ${report.reputation.final[h]}`).join(" · ")}
               {passed && <span className="text-muted"> (penalties applied as intended, each with evidence)</span>}
@@ -117,7 +148,7 @@ function ReportView({ report, events }: { report: ScenarioReport; events: Timeli
   return (
     <div className="space-y-6">
       <OutcomePanel report={report} events={events} />
-      <Section title="Checks against stored evidence" description={report.explanation}>
+      <Section title="Checks against stored evidence">
         <Table caption="Scenario checks">
           <thead>
             <tr>
@@ -132,7 +163,7 @@ function ReportView({ report, events }: { report: ScenarioReport; events: Timeli
               return (
                 <tr key={i}>
                   <td className="min-w-[14rem]">{c.check}</td>
-                  <td className="max-w-[28rem] break-all font-mono text-xs">
+                  <td className="max-w-[28rem] break-all font-mono text-meta">
                     {same ? (
                       <>
                         {display(c.actual)} <span className="font-sans text-muted">(matches expected)</span>
@@ -150,26 +181,26 @@ function ReportView({ report, events }: { report: ScenarioReport; events: Timeli
           </tbody>
         </Table>
       </Section>
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6">
         <Section title="Reputation before and after" description="All participants start at 50 in the fresh sandbox.">
           <ReputationTable report={report} />
         </Section>
         <Section title="Attempted actions" description="What the scenario fixture did, what was expected, and what the application actually did.">
-          <ol className="space-y-3 text-sm">
+          <ol className="space-y-3 text-body">
             {report.attempted_actions.map((a) => (
               <li key={a.n}>
                 <p className="font-medium">
                   {a.n}. {a.action}
                 </p>
-                <p className="text-xs text-muted">Expected: {a.expected}</p>
-                <p className="text-xs">Actual: {a.actual}</p>
+                <p className="text-body text-muted">Expected: {a.expected}</p>
+                <p className="text-body">Actual: {a.actual}</p>
               </li>
             ))}
           </ol>
         </Section>
       </div>
       <details className="rounded-lg border border-line bg-panel px-4 py-3">
-        <summary className="cursor-pointer text-sm font-medium">Participants, key fingerprints and evidence identifiers</summary>
+        <summary className="cursor-pointer text-body font-medium">Participants, key fingerprints and evidence identifiers</summary>
       <div className="mt-4 grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Section title="Synthetic participants">
           <Table caption="Participants">
@@ -186,10 +217,10 @@ function ReportView({ report, events }: { report: ScenarioReport; events: Timeli
                 <tr key={p.agent_id}>
                   <td className="font-medium">
                     {p.handle}
-                    {p.is_test_agent && <span className="ml-1 text-[10px] text-amber-800">test</span>}
+                    {p.is_test_agent && <span className="ml-1 text-meta text-amber-800">test</span>}
                   </td>
-                  <td className="text-xs text-muted">{p.role.replace(/_/g, " ")}</td>
-                  <td className="text-xs text-muted">{p.owner}</td>
+                  <td className="text-meta text-muted">{p.role.replace(/_/g, " ")}</td>
+                  <td className="text-meta text-muted">{p.owner}</td>
                   <td>
                     <Mono>{p.key_fingerprint}</Mono>
                   </td>
@@ -202,7 +233,7 @@ function ReportView({ report, events }: { report: ScenarioReport; events: Timeli
           <div className="space-y-2">
             {Object.entries(report.evidence).map(([kind, ids]) => (
               <div key={kind}>
-                <p className="text-xs font-medium text-muted">
+                <p className="text-meta font-medium text-muted">
                   {kind} ({ids.length})
                 </p>
                 <div className="flex flex-wrap gap-1">
@@ -219,7 +250,7 @@ function ReportView({ report, events }: { report: ScenarioReport; events: Timeli
       </div>
       </details>
       <Section title="Known limitations" description="Stated in every report.">
-        <ul className="list-inside list-disc space-y-1 text-sm text-muted">
+        <ul className="list-inside list-disc space-y-1 text-body text-muted">
           {report.limitations.map((l) => (
             <li key={l}>{l}</li>
           ))}
@@ -234,6 +265,7 @@ export default function ScenarioRunPage() {
   const [run, setRun] = useState<ScenarioRunStatusView | null>(null);
   const [events, setEvents] = useState<TimelineEvent[]>([]);
   const [report, setReport] = useState<ScenarioReport | null>(null);
+  const [view, setView] = useState<"replay" | "events">("replay");
   const [error, setError] = useState<unknown>(null);
   const [cancelling, setCancelling] = useState(false);
   const eventsRef = useRef<TimelineEvent[]>([]);
@@ -285,7 +317,7 @@ export default function ScenarioRunPage() {
 
   return (
     <>
-      <Link to="/trust" className="mb-3 inline-flex items-center gap-1 text-xs text-muted hover:text-text">
+      <Link to="/trust" className="mb-2 inline-flex min-h-11 items-center gap-1.5 text-body font-medium text-muted hover:text-text">
         <ArrowLeft className="size-3.5" aria-hidden /> Trust Centre
       </Link>
       <PageHeader
@@ -305,10 +337,10 @@ export default function ScenarioRunPage() {
             </Button>
           ) : (
             <>
-              <a className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm ring-1 ring-line-strong hover:bg-stone-50" href={urls.reportMarkdown(runId)} target="_blank" rel="noreferrer">
+              <a className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-panel px-4 text-body font-medium ring-1 ring-inset ring-line-strong hover:bg-stone-50" href={urls.reportMarkdown(runId)} target="_blank" rel="noreferrer">
                 <FileText className="size-4" aria-hidden /> Markdown report
               </a>
-              <a className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm ring-1 ring-line-strong hover:bg-stone-50" href={urls.reportJson(runId)} target="_blank" rel="noreferrer">
+              <a className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-panel px-4 text-body font-medium ring-1 ring-inset ring-line-strong hover:bg-stone-50" href={urls.reportJson(runId)} target="_blank" rel="noreferrer">
                 <FileJson className="size-4" aria-hidden /> JSON report
               </a>
             </>
@@ -316,6 +348,14 @@ export default function ScenarioRunPage() {
         }
       />
       <ErrorNotice error={error} />
+      {report && !running && (
+        <p className="mb-5 flex flex-wrap gap-x-5 gap-y-1 text-label text-muted">
+          <span>Elapsed <strong className="text-text">{formatElapsed(run.started_at, run.finished_at, now)}</strong></span>
+          <span>{events.length} events recorded</span>
+          <span>{run.primary_database_unchanged === undefined ? "Main database checked at the end" : run.primary_database_unchanged ? "Main database unchanged (read-only fingerprint)" : "Main database changed during the run: see the report"}</span>
+        </p>
+      )}
+      {(!report || running) && (
       <div className="mb-6 rounded-lg border border-line bg-panel px-4 py-3">
         <KeyValue
           items={[
@@ -327,21 +367,36 @@ export default function ScenarioRunPage() {
             ["Events recorded", String(events.length)],
           ]}
         />
-        {run.status === "running" && <p className="mt-2 text-xs text-muted">Long runs are normal here: real renders and OCR run inside the sandbox ({copy?.duration ?? "a few minutes"}). This page has no client timeout.</p>}
-        {run.error && <p className="mt-2 text-sm text-red-800">Error: {run.error}</p>}
-        {run.duration_ms ? <p className="mt-1 text-xs text-muted">Measured duration {formatMs(run.duration_ms)}.</p> : null}
+        {run.status === "running" && <p className="mt-2 text-meta text-muted">Long runs are normal here: real renders and OCR run inside the sandbox ({copy?.duration ?? "a few minutes"}). This page has no client timeout.</p>}
+        {run.error && <p className="mt-2 text-body text-red-800">Error: {run.error}</p>}
+        {run.duration_ms ? <p className="mt-1 text-meta text-muted">Measured duration {formatMs(run.duration_ms)}.</p> : null}
       </div>
+      )}
 
       {report ? <ReportView report={report} events={events} /> : !running && <Loading label="Loading report…" />}
 
-      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Section title="Trust Replay" description="Every persisted event of this run, including the fixture's attack steps (marked).">
-          {events.length ? <Replay events={events} /> : <Empty title="Waiting for the first event" />}
-        </Section>
-        <Section title="Event history">
-          <EventFeed events={events} />
-        </Section>
-      </div>
+      <section className="mt-10" aria-label="Run evidence">
+        <h2 className="mb-4 text-section font-semibold tracking-tight">Run evidence</h2>
+        <Tabs
+          tabs={[
+            { id: "replay", label: "Trust Replay" },
+            { id: "events", label: "Event history", badge: <span className="rounded-full bg-stone-100 px-2 text-meta text-muted">{events.length}</span> },
+          ]}
+          value={view}
+          onChange={setView}
+          label="Run evidence views"
+          idPrefix="sr"
+        />
+        <div id="sr-panel" role="tabpanel" aria-labelledby={`sr-tab-${view}`} className="pt-6">
+          {view === "replay" ? (
+            <section aria-label="Trust Replay">{events.length ? <Replay events={events} /> : <Empty title="Waiting for the first event" />}</section>
+          ) : (
+            <section aria-label="Event history">
+              <EventFeed events={events} />
+            </section>
+          )}
+        </div>
+      </section>
     </>
   );
 }

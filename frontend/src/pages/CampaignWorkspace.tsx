@@ -1,17 +1,17 @@
 import { Check, Play, Radio, RefreshCw, WifiOff } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
 import type { Agent, Artifact, Campaign, CampaignStatusSnapshot, TimelineEvent, Verification } from "../api/types";
 import { AgentNetwork } from "../components/AgentNetwork";
 import { DiscoveryPanel } from "../components/DiscoveryPanel";
-import { EventFeed } from "../components/EventFeed";
+import { EventFeed, EventRow } from "../components/EventFeed";
 import { EvidencePanel } from "../components/EvidencePanel";
 import { HumanControls } from "../components/HumanControls";
 import { Replay } from "../components/Replay";
-import { Badge, Button, cx, ErrorNotice, Loading, Notice, PageHeader, Section } from "../components/ui";
-import { VideoPanel } from "../components/VideoPanel";
-import { latestProgress, reachedPosition, STAGE_STEPS, stagePosition, stageSummary } from "../lib/events";
+import { Badge, Button, cx, ErrorNotice, KeyValue, Loading, Notice, PageHeader, Tabs } from "../components/ui";
+import { ArtifactDetails, VideoFigure } from "../components/VideoPanel";
+import { isSignificant, latestProgress, reachedPosition, STAGE_STEPS, stagePosition, stageSummary } from "../lib/events";
 import { formatElapsed, formatMs } from "../lib/format";
 import { useNow } from "../lib/hooks";
 import { useCampaignStream, type StreamState } from "../lib/useCampaignStream";
@@ -19,16 +19,16 @@ import { useCampaignStream, type StreamState } from "../lib/useCampaignStream";
 function StreamIndicator({ state, attempt, onRetry }: { state: StreamState; attempt: number; onRetry: () => void }) {
   if (state === "live")
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs text-emerald-800">
+      <span className="inline-flex items-center gap-1.5 text-label text-emerald-800">
         <Radio className="size-3.5" aria-hidden /> Live stream connected
       </span>
     );
-  if (state === "idle") return <span className="text-xs text-muted">Stream idle: no automated work pending</span>;
-  if (state === "loading") return <span className="text-xs text-muted">Loading history…</span>;
+  if (state === "idle") return <span className="text-label text-muted">No automated work pending</span>;
+  if (state === "loading") return <span className="text-label text-muted">Loading history…</span>;
   return (
-    <span className="inline-flex items-center gap-2 text-xs text-amber-900">
+    <span className="inline-flex flex-wrap items-center gap-2 text-label text-amber-900">
       <WifiOff className="size-3.5" aria-hidden /> Connection lost; reconnecting (attempt {attempt}). Showing the last status snapshot.
-      <button className="underline" onClick={onRetry}>
+      <button className="min-h-11 px-1 font-medium underline" onClick={onRetry}>
         Retry now
       </button>
     </span>
@@ -53,21 +53,21 @@ function Stepper({ stage, status, events }: { stage: string; status: string; eve
           <li key={s.key} className="flex items-center gap-1" aria-current={current ? "step" : undefined}>
             <span
               className={cx(
-                "flex items-center gap-1 rounded-full px-2 py-0.5 text-xs",
+                "flex items-center gap-1 rounded-full px-2.5 py-1 text-label font-medium max-2xl:px-2",
                 done && "bg-emerald-50 text-emerald-800",
                 current && (branch ? "bg-amber-50 text-amber-900 ring-1 ring-amber-300" : "bg-sky-50 text-sky-800 ring-1 ring-sky-200"),
                 !done && !current && "text-faint",
               )}
             >
-              {done && <Check className="size-3" aria-hidden />}
+              {done && <Check className="size-4" aria-hidden />}
               {s.label}
             </span>
-            {(i < STAGE_STEPS.length - 1 || terminal) && <span className="h-px w-3 bg-line-strong" aria-hidden />}
+            {(i < STAGE_STEPS.length - 1 || terminal) && <span className="h-px w-2 bg-line-strong max-2xl:hidden" aria-hidden />}
           </li>
         );
       })}
       {terminal && (
-        <li className="rounded-full bg-stone-800 px-2 py-0.5 text-xs font-medium text-white">
+        <li className="rounded-full bg-stone-800 px-3 py-1 text-label font-medium text-white">
           {terminal}
           {stage === "cancelled" && STAGE_STEPS[pos] ? ` during ${STAGE_STEPS[pos]!.label.toLowerCase()}` : ""}
         </li>
@@ -82,8 +82,15 @@ function Elapsed({ from, to, active }: { from: string | null | undefined; to: st
   return <strong className="text-text">{formatElapsed(from, active ? null : to, now)}</strong>;
 }
 
+const TAB_IDS = ["overview", "network", "activity", "verification", "replay"] as const;
+type TabId = (typeof TAB_IDS)[number];
+
 export default function CampaignWorkspace() {
   const { id = "" } = useParams();
+  const [params, setParams] = useSearchParams();
+  const tabParam = params.get("tab");
+  const tab: TabId = (TAB_IDS as readonly string[]).includes(tabParam ?? "") ? (tabParam as TabId) : "overview";
+  const setTab = (t: TabId) => setParams(t === "overview" ? {} : { tab: t }, { replace: true });
   const stream = useCampaignStream(id);
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [status, setStatus] = useState<CampaignStatusSnapshot | null>(null);
@@ -186,19 +193,40 @@ export default function CampaignWorkspace() {
     }
   }
 
+  const tabs: { id: TabId; label: string; badge?: ReactNode }[] = [
+    { id: "overview", label: "Overview" },
+    { id: "network", label: "Agent network" },
+    { id: "activity", label: "Activity", badge: <span className="rounded-full bg-stone-100 px-2 text-meta text-muted">{stream.events.length}</span> },
+    { id: "verification", label: "Verification" },
+    { id: "replay", label: "Trust Replay" },
+  ];
+  const timings = [
+    m?.planning_llm_ms !== undefined ? `planning ${formatMs(m.planning_llm_ms)} (${m.strategy_source})` : null,
+    m?.render_ms?.length ? `render ${m.render_ms.map((x) => formatMs(x)).join(" + ")}` : null,
+    m?.verification_ms?.length ? `verification ${m.verification_ms.map((x) => formatMs(x)).join(" + ")}` : null,
+  ].filter((x): x is string => Boolean(x));
+  const recent = stream.events.filter(isSignificant).slice(-4).reverse();
+  const required = verification ? Object.values(verification.record.facts?.required ?? {}) : [];
+  const confirmed = required.filter((f) => f.status === "confirmed").length;
+  const verdict = verification?.record.verdict;
+
   return (
     <>
       <PageHeader
         title={
-          <span className="flex flex-wrap items-center gap-3">
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {status.business}
-            {facts?.product && <span className="font-normal text-muted">· {facts.product}</span>}
             <Badge tone={summary.tone} dot={summary.tone === "active"}>
               {summary.label}
             </Badge>
           </span>
         }
-        description={summary.detail}
+        description={
+          <>
+            {facts?.product && <span className="font-medium text-text">{facts.product} · </span>}
+            {summary.detail}
+          </>
+        }
         actions={
           <>
             {status.next_actions.includes("run") && (
@@ -212,62 +240,122 @@ export default function CampaignWorkspace() {
           </>
         }
       />
-      <div className="mb-6 space-y-3 rounded-lg border border-line bg-panel px-4 py-3">
-        <Stepper stage={status.stage} status={status.status} events={stream.events} />
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-muted">
+      <div className="mb-5 space-y-3">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-label text-muted">
+          <Stepper stage={status.stage} status={status.status} events={stream.events} />
+          <span className="flex flex-wrap items-center gap-x-6 gap-y-1">
           <span>
-            Elapsed:{" "}
+            Elapsed{" "}
             <Elapsed from={ex?.started_at} to={ex?.automation_finished_at ?? stream.events[stream.events.length - 1]?.timestamp ?? null} active={active} />
-            {ex?.automation_finished_at && <span> (automated work finished)</span>}
           </span>
           {progress && active && (
             <span aria-live="polite">
-              Progress: <strong className="text-text">{progress.done} of {progress.total}</strong> {progress.unit} checked
+              <strong className="text-text">{progress.done} of {progress.total}</strong> {progress.unit} checked
             </span>
           )}
-          {status.status === "rendering" && <span>Rendering: FFmpeg reports no percentage, so none is shown.</span>}
-          {m?.planning_llm_ms !== undefined && <span>LLM planning {formatMs(m.planning_llm_ms)} ({m.strategy_source})</span>}
-          {m?.render_ms?.length ? <span>Render {m.render_ms.map((x) => formatMs(x)).join(" + ")}</span> : null}
-          {m?.verification_ms?.length ? <span>Verification {m.verification_ms.map((x) => formatMs(x)).join(" + ")}</span> : null}
-          <span className="ml-auto">
-            <StreamIndicator state={stream.state} attempt={stream.attempt} onRetry={resync} />
+          <StreamIndicator state={stream.state} attempt={stream.attempt} onRetry={resync} />
           </span>
         </div>
-        {!status.artifact && (status.next_actions.includes("cancel") || status.status === "cancelled") && <HumanControls status={status} onChanged={onChanged} />}
         {ex?.error && <ErrorNotice error={new Error(ex.error)} title="Execution error" />}
         {ex?.scenario && <Notice tone="warning">Controlled scenario run: {ex.scenario}</Notice>}
       </div>
 
-      {status.artifact && (
-        <Section className="mb-6" title="Advertisement" description="The actual MP4 produced for this campaign, and your decision on it.">
-          <VideoPanel status={status} artifact={artifact}>
-            <HumanControls status={status} onChanged={onChanged} />
-          </VideoPanel>
-        </Section>
-      )}
-
-      <Section title="Live agent network" description="Who is doing what. Built only from discovery and timeline events; solid arrows are messages that were actually sent.">
-        <AgentNetwork events={stream.events} agents={agents} status={status} />
-      </Section>
-
-      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <Section title="Live activity" description="Every event comes from the hash-linked ledger, streamed over SSE.">
-          <EventFeed events={stream.events} />
-        </Section>
-        <Section title="Autonomous discovery" description="How ATLAS chose its partners. No partner is hardcoded.">
-          <DiscoveryPanel events={stream.events} agents={agents} />
-        </Section>
+      <Tabs tabs={tabs} value={tab} onChange={setTab} label="Campaign views" idPrefix="cw" />
+      <div id="cw-panel" role="tabpanel" aria-labelledby={`cw-tab-${tab}`} className="pt-6">
+        {tab === "overview" && (
+          // Small screens: decision, then the video it applies to, then details. Wide screens: video left.
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[auto_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-0">
+            <section className="min-w-0 space-y-4 rounded-xl border border-line bg-panel p-6 max-sm:p-4 lg:col-start-2 lg:row-start-1 lg:rounded-b-none" aria-labelledby="decision-h">
+                <h2 id="decision-h" className="text-section font-semibold tracking-tight">
+                  {status.artifact ? "Your advertisement" : "Progress"}
+                </h2>
+                <HumanControls status={status} onChanged={onChanged} />
+            </section>
+            <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
+              <VideoFigure status={status} artifact={artifact} />
+            </div>
+            <div className="min-w-0 divide-y divide-line rounded-xl border border-line bg-panel lg:col-start-2 lg:row-start-2 lg:rounded-t-none lg:border-t-0">
+              <section className="p-6 max-sm:p-4" aria-labelledby="campaign-h">
+                <h2 id="campaign-h" className="mb-4 text-sub font-semibold">Campaign</h2>
+                <KeyValue
+                  items={[
+                    ["Offer", facts?.discount ?? "—"],
+                    ["Price", facts?.sale_price ? `${facts.sale_price} (was ${facts.original_price ?? "—"})` : "—"],
+                    ["Dates", facts?.dates ?? "—"],
+                    ["Call to action", facts?.cta ?? "—"],
+                    ["Producer", status.partners?.producer?.handle ?? "Not chosen yet"],
+                    ...(timings.length ? ([["Timings", timings.join(" · ")]] as [ReactNode, ReactNode][]) : []),
+                    [
+                      "Verification",
+                      verdict ? (
+                        <span key="v" className={verdict === "pass" ? "font-medium text-emerald-800" : verdict === "fail" ? "font-medium text-red-700" : "font-medium text-amber-800"}>
+                          {verdict === "pass" ? "Passed" : verdict === "fail" ? "Failed" : "Inconclusive"}
+                          {required.length > 0 && <span className="font-normal text-muted"> · {confirmed} of {required.length} facts found on screen</span>}
+                        </span>
+                      ) : (
+                        "Not checked yet"
+                      ),
+                    ],
+                  ]}
+                />
+                <div className="mt-4">
+                  <ArtifactDetails status={status} artifact={artifact} />
+                </div>
+              </section>
+              <section className="p-6 max-sm:p-4" aria-labelledby="recent-h">
+                <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+                  <h2 id="recent-h" className="text-sub font-semibold">Latest decisions</h2>
+                  <button className="min-h-11 text-body font-medium text-brand hover:underline" onClick={() => setTab("activity")}>
+                    All activity
+                  </button>
+                </div>
+                {recent.length ? (
+                  <div className="-mx-4 divide-y divide-line">
+                    {recent.map((e) => (
+                      <EventRow key={e.id} e={e} />
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-body text-muted">No decisions recorded yet.</p>
+                )}
+              </section>
+            </div>
+          </div>
+        )}
+        {tab === "network" && (
+          <div className="space-y-10">
+            <section aria-label="Live agent network">
+              <h2 className="sr-only">Live agent network</h2>
+              <AgentNetwork events={stream.events} agents={agents} status={status} />
+            </section>
+            <section aria-label="Autonomous discovery">
+              <h2 className="mb-1 text-section font-semibold tracking-tight">How partners were chosen</h2>
+              <p className="mb-5 text-body text-muted">ATLAS ranks every registered agent by capability, reputation, verified success and workload. No partner is hardcoded.</p>
+              <DiscoveryPanel events={stream.events} agents={agents} />
+            </section>
+          </div>
+        )}
+        {tab === "activity" && (
+          <section aria-label="Live activity">
+            <h2 className="sr-only">Live activity</h2>
+            <EventFeed events={stream.events} />
+          </section>
+        )}
+        {tab === "verification" && (
+          <section aria-label="Verification evidence">
+            <h2 className="sr-only">Verification evidence</h2>
+            <EvidencePanel verification={verification} />
+          </section>
+        )}
+        {tab === "replay" && (
+          <section aria-label="Trust Replay">
+            <h2 className="sr-only">Trust Replay</h2>
+            <Replay events={stream.events} />
+          </section>
+        )}
       </div>
 
-      <Section className="mt-6" title="Verification evidence" description="SENTINEL's independent inspection of the actual file, in plain terms.">
-        <EvidencePanel verification={verification} />
-      </Section>
-
-      <Section className="mt-6" title="Trust Replay" description="Step through every persisted decision of this campaign.">
-        <Replay events={stream.events} />
-      </Section>
-
-      <p className="mt-6 text-xs text-faint">
+      <p className="mt-10 text-meta text-muted">
         Campaign ID <span className="font-mono">{status.campaign_id}</span> ·{" "}
         <Link to="/" className="underline">
           New campaign

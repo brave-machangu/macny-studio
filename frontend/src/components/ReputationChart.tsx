@@ -6,7 +6,7 @@ export function ReputationChart({ start, ledger }: { start: number; ledger: Ledg
   const points = [start, ...ledger.map((l) => l.new_score)];
   const W = 560;
   const H = 160;
-  const pad = { l: 32, r: 12, t: 12, b: 22 };
+  const pad = { l: 40, r: 12, t: 12, b: 26 };
   const lo = Math.max(0, Math.min(...points, 40) - 5);
   const hi = Math.min(100, Math.max(...points, 60) + 5);
   const x = (i: number) => pad.l + (i * (W - pad.l - pad.r)) / Math.max(1, points.length - 1);
@@ -25,7 +25,7 @@ export function ReputationChart({ start, ledger }: { start: number; ledger: Ledg
         {ticks.map((t) => (
           <g key={t}>
             <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} stroke="#ece7dd" />
-            <text x={pad.l - 6} y={y(t) + 3} textAnchor="end" fontSize="10" fill="#9a948a">
+            <text x={pad.l - 6} y={y(t) + 3} textAnchor="end" fontSize="14" fill="#736d64">
               {t}
             </text>
           </g>
@@ -37,14 +37,14 @@ export function ReputationChart({ start, ledger }: { start: number; ledger: Ledg
             <title>{i === 0 ? `Start ${v}` : `${ledger[i - 1]!.rule_id}: ${ledger[i - 1]!.previous_score} → ${v}`}</title>
           </circle>
         ))}
-        <text x={pad.l} y={H - 6} fontSize="10" fill="#9a948a">
+        <text x={pad.l} y={H - 6} fontSize="14" fill="#736d64">
           start
         </text>
-        <text x={W - pad.r} y={H - 6} fontSize="10" fill="#9a948a" textAnchor="end">
+        <text x={W - pad.r} y={H - 6} fontSize="14" fill="#736d64" textAnchor="end">
           latest
         </text>
       </svg>
-      <figcaption className="mt-1 text-xs text-muted">{summary}</figcaption>
+      <figcaption className="mt-1 text-meta text-muted">{summary}</figcaption>
     </figure>
   );
 }

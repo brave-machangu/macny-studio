@@ -101,13 +101,13 @@ function toBrief(f: Form): CampaignCreate {
 function Field({ label, name, error, hint, children }: { label: string; name: string; error?: string; hint?: string; children: ReactNode }) {
   return (
     <div>
-      <label htmlFor={name} className="mb-1 block text-xs font-medium text-text">
+      <label htmlFor={name} className="mb-1.5 block text-label font-medium text-text">
         {label}
       </label>
       {children}
-      {hint && !error && <p className="mt-1 text-[11px] text-faint">{hint}</p>}
+      {hint && !error && <p className="mt-1.5 text-meta text-muted">{hint}</p>}
       {error && (
-        <p id={`${name}-error`} className="mt-1 text-xs text-red-700">
+        <p id={`${name}-error`} className="mt-1.5 text-label font-medium text-red-700">
           {error}
         </p>
       )}
@@ -117,7 +117,7 @@ function Field({ label, name, error, hint, children }: { label: string; name: st
 
 const inputClass = (invalid: boolean) =>
   cx(
-    "w-full rounded-md border bg-white px-2.5 py-1.5 text-sm text-text placeholder:text-faint focus:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+    "min-h-12 w-full rounded-lg border bg-white px-3.5 py-2 text-body text-text placeholder:text-faint focus:outline-none focus-visible:ring-2 focus-visible:ring-brand",
     invalid ? "border-red-400" : "border-line-strong",
   );
 
@@ -172,12 +172,12 @@ function BriefForm({ onCreated }: { onCreated: (c: Campaign) => void }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-5">
+    <form onSubmit={submit} noValidate className="space-y-8">
       {!form.business_name ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-emerald-200 bg-brand-soft px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-brand-soft px-5 py-4">
           <div>
-            <p className="text-sm font-medium text-text">New here? Start with the demo brief.</p>
-            <p className="text-xs text-muted">Fills every field with the synthetic Macny Fashion campaign (30% off summer dresses, Harare).</p>
+            <p className="text-sub font-semibold text-text">New here? Start with the demo brief.</p>
+            <p className="mt-0.5 text-body text-muted">Fills every field with the synthetic Macny Fashion campaign (30% off summer dresses, Harare).</p>
           </div>
           <Button type="button" variant="primary" icon={<Sparkles className="size-4" aria-hidden />} onClick={loadDemo}>
             Load Macny Fashion demo
@@ -185,15 +185,15 @@ function BriefForm({ onCreated }: { onCreated: (c: Campaign) => void }) {
         </div>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-muted">Prices, discount, dates and call to action are locked on submission. The AI only chooses creative structure; code inserts every fact.</p>
+          <p className="text-body text-muted">Prices, discount, dates and call to action are locked when you submit.</p>
           <Button type="button" variant="ghost" icon={<Sparkles className="size-4" aria-hidden />} onClick={loadDemo}>
             Reload demo
           </Button>
         </div>
       )}
 
-      <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Business</legend>
+      <fieldset className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <legend className="mb-3 text-sub font-semibold text-text">Business</legend>
         <Field label="Business name" name="business_name" error={errors.business_name}>
           <input {...text("business_name", { required: true, maxLength: 60 })} />
         </Field>
@@ -213,8 +213,8 @@ function BriefForm({ onCreated }: { onCreated: (c: Campaign) => void }) {
         </Field>
       </fieldset>
 
-      <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-        <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Offer (locked facts)</legend>
+      <fieldset className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <legend className="mb-3 text-sub font-semibold text-text">Offer (locked facts)</legend>
         <Field label="Currency" name="currency" error={errors.currency}>
           <select {...text("currency")}>
             {["USD", "EUR", "GBP", "ZAR", "ZWG"].map((c) => (
@@ -244,11 +244,11 @@ function BriefForm({ onCreated }: { onCreated: (c: Campaign) => void }) {
         </div>
       </fieldset>
 
-      <details className="group rounded-md border border-line px-4 py-3" open={Boolean(errors.location || errors.website || errors.brand_colors || errors.creative_style)}>
-        <summary className="cursor-pointer text-sm font-medium text-text">
+      <details className="group rounded-lg border border-line px-5 py-2" open={Boolean(errors.location || errors.website || errors.brand_colors || errors.creative_style)}>
+        <summary className="flex min-h-11 cursor-pointer items-center text-body font-medium text-text">
           Optional: location, website and creative settings <span className="font-normal text-muted">({form.creative_style.replace("_", " ")}, {form.duration_seconds} s, {form.video_format})</span>
         </summary>
-      <fieldset className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <fieldset className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2">
         <Field label="Location (optional)" name="location" error={errors.location}>
           <input {...text("location", { maxLength: 60 })} />
         </Field>
@@ -256,8 +256,8 @@ function BriefForm({ onCreated }: { onCreated: (c: Campaign) => void }) {
           <input {...text("website", { maxLength: 80 })} />
         </Field>
       </fieldset>
-      <fieldset className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-4">
-        <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Creative</legend>
+      <fieldset className="mt-4 mb-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <legend className="mb-3 text-sub font-semibold text-text">Creative</legend>
         <Field label="Creative style" name="creative_style" error={errors.creative_style} hint="Discovery picks the producer; nothing is hardcoded">
           <select {...text("creative_style")}>
             <option value="lifestyle">Lifestyle</option>
@@ -279,7 +279,7 @@ function BriefForm({ onCreated }: { onCreated: (c: Campaign) => void }) {
           </select>
         </Field>
         <div>
-          <span className="mb-1 block text-xs font-medium text-text" id="brand-colors-label">
+          <span className="mb-1.5 block text-label font-medium text-text" id="brand-colors-label">
             Brand colours (1–4)
           </span>
           <div className="flex flex-wrap items-center gap-2" role="group" aria-labelledby="brand-colors-label">
@@ -290,29 +290,29 @@ function BriefForm({ onCreated }: { onCreated: (c: Campaign) => void }) {
                   aria-label={`Brand colour ${i + 1}`}
                   value={c}
                   onChange={(e) => set("brand_colors", form.brand_colors.map((x, j) => (j === i ? e.target.value.toUpperCase() : x)))}
-                  className="h-8 w-9 cursor-pointer rounded border border-line-strong bg-white p-0.5"
+                  className="h-11 w-12 cursor-pointer rounded-lg border border-line-strong bg-white p-0.5"
                 />
                 {form.brand_colors.length > 1 && (
-                  <button type="button" aria-label={`Remove colour ${i + 1}`} className="text-faint hover:text-red-700" onClick={() => set("brand_colors", form.brand_colors.filter((_, j) => j !== i))}>
-                    <Trash2 className="size-3.5" aria-hidden />
+                  <button type="button" aria-label={`Remove colour ${i + 1}`} className="rounded-md p-2 text-muted hover:bg-red-50 hover:text-red-700" onClick={() => set("brand_colors", form.brand_colors.filter((_, j) => j !== i))}>
+                    <Trash2 className="size-4" aria-hidden />
                   </button>
                 )}
               </span>
             ))}
             {form.brand_colors.length < 4 && (
-              <button type="button" aria-label="Add brand colour" className="rounded border border-dashed border-line-strong p-1.5 text-muted hover:text-text" onClick={() => set("brand_colors", [...form.brand_colors, "#1D3557"])}>
-                <Plus className="size-3.5" aria-hidden />
+              <button type="button" aria-label="Add brand colour" className="flex size-11 items-center justify-center rounded-lg border border-dashed border-line-strong text-muted hover:text-text" onClick={() => set("brand_colors", [...form.brand_colors, "#1D3557"])}>
+                <Plus className="size-4" aria-hidden />
               </button>
             )}
           </div>
-          {errors.brand_colors && <p className="mt-1 text-xs text-red-700">{errors.brand_colors}</p>}
+          {errors.brand_colors && <p className="mt-1 text-meta text-red-700">{errors.brand_colors}</p>}
         </div>
       </fieldset>
       </details>
 
       <ErrorNotice error={general} title="The brief was not accepted" />
-      <div className="sticky bottom-0 z-10 -mx-4 mt-8 flex flex-wrap items-center justify-end gap-3 border-t border-line bg-panel/95 px-4 py-3">
-        <p className="mr-auto text-xs text-muted">Next: review the locked facts, then start the agents.</p>
+      <div className="sticky bottom-0 z-10 -mx-6 mt-8 flex flex-wrap items-center justify-end gap-3 border-t border-line bg-panel/95 px-6 py-4 max-sm:-mx-4 max-sm:px-4">
+        <p className="mr-auto text-body text-muted">Next: review the locked facts, then start the agents.</p>
         <Button type="submit" variant="primary" busy={busy} icon={<Lock className="size-4" aria-hidden />}>
           Submit brief and lock facts
         </Button>
@@ -362,10 +362,10 @@ function FactsReview({ campaign, onBack }: { campaign: Campaign; onBack: () => v
           ]}
         />
         <div>
-          <p className="mb-2 text-xs font-medium text-muted">Approved claims (the only commercial statements allowed on screen)</p>
-          <ul className="space-y-1 text-sm">
+          <p className="mb-2 text-label font-medium text-muted">Approved claims (the only commercial statements allowed on screen)</p>
+          <ul className="space-y-2 text-body">
             {campaign.facts.approved_claims.map((c) => (
-              <li key={c} className="rounded border border-line bg-stone-50 px-2 py-1">
+              <li key={c} className="rounded-md border border-line bg-stone-50 px-3 py-2">
                 {c}
               </li>
             ))}
@@ -375,7 +375,7 @@ function FactsReview({ campaign, onBack }: { campaign: Campaign; onBack: () => v
       <div className="mt-5 space-y-3">
         <ErrorNotice error={error} title={running ? "This campaign is already running" : "Could not start execution"} />
         {running && (
-          <Link className="text-sm text-brand underline" to={`/campaigns/${campaign.id}`}>
+          <Link className="text-body text-brand underline" to={`/campaigns/${campaign.id}`}>
             Open the running campaign
           </Link>
         )}
@@ -393,7 +393,7 @@ function FactsReview({ campaign, onBack }: { campaign: Campaign; onBack: () => v
 function RecentCampaigns() {
   const { data, error, loading } = useAsync(() => api.campaigns(), [], { poll: true, intervalMs: 10000 });
   return (
-    <Section title="Campaigns" description="Every campaign in this local database. Open one to watch or replay it.">
+    <Section title="Campaigns" description="Open a campaign to watch it live or replay its decisions.">
       {loading && !data && <Loading />}
       <ErrorNotice error={error} />
       {data && data.length === 0 && <Empty title="No campaigns yet">Submit a brief to create the first one.</Empty>}
@@ -421,8 +421,8 @@ function RecentCampaigns() {
                   </td>
                   <td className="whitespace-nowrap text-muted">{formatDateTime(c.created_at)}</td>
                   <td className="text-right">
-                    <Link className="inline-flex items-center gap-1 whitespace-nowrap text-brand hover:underline" to={`/campaigns/${c.id}`}>
-                      Open <ArrowRight className="size-3.5" aria-hidden />
+                    <Link className="inline-flex min-h-11 items-center gap-1 whitespace-nowrap px-2 font-medium text-brand hover:underline" to={`/campaigns/${c.id}`}>
+                      Open <ArrowRight className="size-4" aria-hidden />
                     </Link>
                   </td>
                 </tr>
@@ -443,23 +443,23 @@ export default function Studio() {
         title="Campaign Studio"
         description="Turn a marketing brief into a verified video advertisement, made by independent AI agents that you can watch and audit."
       />
-      <ol className="mb-6 grid grid-cols-1 gap-2 text-sm sm:grid-cols-3" aria-label="How it works">
+      <ol className="mb-8 grid grid-cols-1 gap-4 text-body md:grid-cols-3" aria-label="How it works">
         {[
           ["1", "You lock the facts", "Prices, discount, dates and call to action are fixed before any AI runs."],
           ["2", "Agents do the work", "ATLAS plans and discovers a producer; the producer renders a real MP4; SENTINEL checks every fact on screen."],
           ["3", "You decide", "Nothing is released until you approve the exact verified file."],
         ].map(([n, t, d]) => (
-          <li key={n} className="flex gap-3 rounded-md border border-line bg-panel px-3 py-2.5">
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-semibold text-white">{n}</span>
+          <li key={n} className="flex gap-4 border-l-2 border-brand py-1 pl-4">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-ink text-body font-semibold text-white">{n}</span>
             <span>
-              <span className="block font-medium text-text">{t}</span>
-              <span className="block text-xs text-muted">{d}</span>
+              <span className="block text-sub font-semibold text-text">{t}</span>
+              <span className="mt-0.5 block text-body text-muted">{d}</span>
             </span>
           </li>
         ))}
       </ol>
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-8 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="space-y-8">
           {created ? (
             <FactsReview campaign={created} onBack={() => setCreated(null)} />
           ) : (

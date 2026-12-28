@@ -23,18 +23,18 @@ function FactStatus({ status }: { status: string }) {
   if (status === "confirmed")
     return (
       <span className="inline-flex items-center gap-1 text-emerald-800">
-        <CheckCircle2 className="size-3.5" aria-hidden /> Confirmed
+        <CheckCircle2 className="size-4" aria-hidden /> Confirmed
       </span>
     );
   if (status === "missing")
     return (
       <span className="inline-flex items-center gap-1 text-red-700">
-        <XCircle className="size-3.5" aria-hidden /> Missing
+        <XCircle className="size-4" aria-hidden /> Missing
       </span>
     );
   return (
     <span className="inline-flex items-center gap-1 text-amber-800">
-      <CircleAlert className="size-3.5" aria-hidden /> {humanize(status)}
+      <CircleAlert className="size-4" aria-hidden /> {humanize(status)}
     </span>
   );
 }
@@ -55,13 +55,13 @@ export function EvidencePanel({ verification }: { verification: Verification | n
     <div className="space-y-6">
       <div className="flex flex-wrap items-start gap-4">
         <div className="min-w-0 flex-1">
-          <div className="mb-1 flex items-center gap-2">
-            <Badge tone={verdictTone(r.verdict)}>{r.verdict.toUpperCase()}</Badge>
-            <span className="text-xs text-muted">category: {r.category}</span>
+          <div className="mb-2 flex flex-wrap items-center gap-3">
+            <Badge tone={verdictTone(r.verdict)}>{r.verdict === "pass" ? "Passed" : r.verdict === "fail" ? "Failed" : "Inconclusive"}</Badge>
+            <span className="text-label text-muted">Category: {humanize(r.category)}</span>
           </div>
-          <p className="text-sm text-text">{r.explanation}</p>
+          <p className="text-lead text-text">{r.explanation}</p>
           {r.reasons?.length > 0 && (
-            <ul className="mt-1 list-inside list-disc text-xs text-muted">
+            <ul className="mt-2 list-inside list-disc text-body text-muted">
               {r.reasons.map((x) => (
                 <li key={x}>{x}</li>
               ))}
@@ -85,7 +85,7 @@ export function EvidencePanel({ verification }: { verification: Verification | n
       </Notice>
 
       <div>
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-faint">Commercial facts: brief vs what is on screen</h3>
+        <h3 className="mb-3 text-sub font-semibold text-text">Commercial facts: brief vs what is on screen</h3>
         {facts ? (
           <Table caption="Required facts">
             <thead>
@@ -102,27 +102,34 @@ export function EvidencePanel({ verification }: { verification: Verification | n
                 <tr key={k}>
                   <td className="whitespace-nowrap">
                     {FACT_LABELS[k] ?? humanize(k)}
-                    {f.critical && <span className="ml-1 text-[10px] text-muted">critical</span>}
+                    {f.critical && <span className="ml-2 text-meta text-muted">critical</span>}
                   </td>
                   <td>{f.expected}</td>
                   <td>
                     <FactStatus status={f.status} />
                   </td>
-                  <td className="font-mono text-xs">{f.confidence !== null ? f.confidence.toFixed(1) : "—"}</td>
-                  <td className="font-mono text-xs">{f.frames.length ? f.frames.join(", ") : "—"}</td>
+                  <td className="font-mono text-meta">{f.confidence !== null ? f.confidence.toFixed(1) : "—"}</td>
+                  <td className="font-mono text-meta">{f.frames.length ? f.frames.join(", ") : "—"}</td>
                 </tr>
               ))}
             </tbody>
           </Table>
         ) : (
-          <p className="text-sm text-faint">No fact evidence recorded (verification stopped before OCR).</p>
+          <p className="text-body text-faint">No fact evidence recorded (verification stopped before OCR).</p>
         )}
       </div>
 
+      {facts && (facts.contradictions.length > 0 || facts.partial_reads.length > 0) && <Contradictions facts={facts} />}
+
+      <details className="rounded-lg border border-line">
+        <summary className="flex min-h-12 cursor-pointer items-center px-4 text-body font-medium text-text">
+          Technical evidence: OCR readings, sampling plan and integrity checks
+        </summary>
+        <div className="space-y-6 border-t border-line p-4">
       {facts && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div>
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-faint">Values extracted by OCR</h3>
+            <h3 className="mb-3 text-sub font-semibold text-text">Values extracted by OCR</h3>
             <Table caption="Extracted values">
               <thead>
                 <tr>
@@ -134,20 +141,78 @@ export function EvidencePanel({ verification }: { verification: Verification | n
               <tbody>
                 {Object.entries(facts.extracted).map(([k, v]) => (
                   <tr key={k}>
-                    <td className="font-mono text-xs">{k}</td>
+                    <td className="font-mono text-meta">{k}</td>
                     <td>{v.frames}</td>
-                    <td className="font-mono text-xs">{v.max_confidence.toFixed(1)}</td>
+                    <td className="font-mono text-meta">{v.max_confidence.toFixed(1)}</td>
                   </tr>
                 ))}
               </tbody>
             </Table>
           </div>
-          <div className="space-y-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-faint">Contradictions and partial reads</h3>
+          {facts.contradictions.length === 0 && facts.partial_reads.length === 0 && (
+            <div>
+              <h3 className="mb-3 text-sub font-semibold text-text">Contradictions</h3>
+              <p className="text-body text-emerald-800">No value on screen contradicts the brief.</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {sampling && (
+        <div>
+          <h3 className="mb-3 text-sub font-semibold text-text">Sampling plan</h3>
+          <p className="mb-2 text-body text-muted">
+            {sampling.frames_inspected} frames of {sampling.video_frames} were inspected. Source: {sampling.source}.
+          </p>
+          <div className="flex flex-wrap gap-1" aria-label="Sampled timestamps in seconds">
+            {sampling.timestamps.map((t) => (
+              <span key={t} className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-meta text-stone-700">
+                {t}s
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div>
+        <h3 className="mb-3 text-sub font-semibold text-text">Integrity, identity and technical checks</h3>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {Object.entries(r.checks).map(([group, checks]) => (
+            <div key={group}>
+              <p className="mb-2 text-body font-semibold text-text">
+                {humanize(group)}{" "}
+                <span className="text-muted">
+                  ({checks.filter((c) => c.ok).length}/{checks.length} ok)
+                </span>
+              </p>
+              <ul className="space-y-1 text-label">
+                {checks.map((c) => (
+                  <li key={c.check} className="flex gap-1.5">
+                    {c.ok ? <CheckCircle2 className="mt-1 size-4 shrink-0 text-emerald-700" aria-label="ok" /> : <XCircle className="mt-1 size-4 shrink-0 text-red-700" aria-label="failed" />}
+                    <span className="min-w-0 break-words">
+                      {humanize(c.check)} <span className="font-mono text-meta text-muted">{short(c.actual)}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
+        </div>
+      </details>
+    </div>
+  );
+}
+
+function Contradictions({ facts }: { facts: NonNullable<Verification["record"]["facts"]> }) {
+  return (
+    <div className="space-y-3">
+            <h3 className="text-sub font-semibold text-text">Contradictions and partial reads</h3>
             {facts.contradictions.length === 0 ? (
-              <p className="text-sm text-emerald-800">No value on screen contradicts the brief.</p>
+              <p className="text-body text-emerald-800">No value on screen contradicts the brief.</p>
             ) : (
-              <ul className="space-y-1 text-sm">
+              <ul className="space-y-1 text-body">
                 {facts.contradictions.map((c, i) => (
                   <li key={i} className={c.confirmed ? "text-red-800" : "text-amber-800"}>
                     {c.confirmed ? "Confirmed contradiction" : "Possible contradiction"}: shows <strong>{c.value}</strong> ({c.kind}),
@@ -158,7 +223,7 @@ export function EvidencePanel({ verification }: { verification: Verification | n
               </ul>
             )}
             {facts.partial_reads.length > 0 && (
-              <div className="text-sm text-muted">
+              <div className="text-body text-muted">
                 {facts.partial_reads.map((p, i) => (
                   <p key={i}>
                     Partial read “{p.value}” is a fragment of the approved “{p.partial_of}” (OCR dropped a glyph); it is not treated
@@ -167,51 +232,6 @@ export function EvidencePanel({ verification }: { verification: Verification | n
                 ))}
               </div>
             )}
-          </div>
-        </div>
-      )}
-
-      {sampling && (
-        <div>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-faint">Sampling plan</h3>
-          <p className="mb-2 text-xs text-muted">
-            {sampling.frames_inspected} frames of {sampling.video_frames} were inspected. Source: {sampling.source}.
-          </p>
-          <div className="flex flex-wrap gap-1" aria-label="Sampled timestamps in seconds">
-            {sampling.timestamps.map((t) => (
-              <span key={t} className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[11px] text-stone-700">
-                {t}s
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div>
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-faint">Integrity, identity and technical checks</h3>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {Object.entries(r.checks).map(([group, checks]) => (
-            <div key={group}>
-              <p className="mb-1 text-xs font-medium text-text">
-                {humanize(group)}{" "}
-                <span className="text-muted">
-                  ({checks.filter((c) => c.ok).length}/{checks.length} ok)
-                </span>
-              </p>
-              <ul className="space-y-0.5 text-xs">
-                {checks.map((c) => (
-                  <li key={c.check} className="flex gap-1.5">
-                    {c.ok ? <CheckCircle2 className="mt-0.5 size-3 shrink-0 text-emerald-700" aria-label="ok" /> : <XCircle className="mt-0.5 size-3 shrink-0 text-red-700" aria-label="failed" />}
-                    <span className="min-w-0 break-words">
-                      {humanize(c.check)} <span className="font-mono text-muted">{short(c.actual)}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </div>
     </div>
   );
 }

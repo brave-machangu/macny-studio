@@ -49,6 +49,7 @@ async function waitStatus(cid, pred, timeoutMs) {
     await page.waitForTimeout(1000);
   }
 }
+const tab = (name) => page.getByRole("tab", { name: new RegExp(`^${name}`) }).click();
 const eventCount = async () => Number((await page.getByText(/^\d+ events? · newest first$/).textContent()).split(" ")[0]);
 
 if (part === "campaign" || part === "all") {
@@ -91,6 +92,7 @@ if (part === "campaign" || part === "all") {
 
   // 5 live events
   await page.getByText("Live stream connected").waitFor({ timeout: 15000 });
+  await tab("Activity");
   await waitStatus(cid, (s) => ["rendering", "verifying", "awaiting_verification"].includes(s.status), 120000);
   await page.waitForTimeout(1500);
   const live1 = await eventCount();
@@ -108,14 +110,20 @@ if (part === "campaign" || part === "all") {
   const st = await waitStatus(cid, (s) => s.resting, 300000);
   await page.waitForTimeout(2500);
   // 7 producer selection
+  await tab("Agent network");
+  await page.locator("section[aria-label='Live agent network']").screenshot({ path: `${out}/06-network.png` });
+  await page.locator("section[aria-label='Autonomous discovery']").screenshot({ path: `${out}/06b-discovery.png` });
   const selectedText = await page.locator("text=Selected:").first().textContent();
   const discoveryRows = await page.locator('table:has(caption:text("Discovery ranking")) tbody tr').count();
   record(7, "Producer selection (discovery panel)", selectedText.includes(st.partners.producer.handle) && discoveryRows >= 3, `${selectedText.trim()}; ${discoveryRows} candidates`);
   // 8 evidence
+  await tab("Verification");
+  await page.locator("section[aria-label='Verification evidence']").screenshot({ path: `${out}/08-evidence.png` });
   const factRows = await page.locator('table:has(caption:text("Required facts")) tbody tr').count();
   const sampled = await page.getByText(/Sampled frames, not every frame/).count();
   record(8, "Verification evidence displayed", st.verification && factRows >= 8 && sampled === 1, `verdict ${st.verification?.verdict}, ${factRows} fact rows`);
   // 9 video playback
+  await tab("Overview");
   const v = page.locator("video");
   await v.evaluate((el) => new Promise((r) => (el.readyState >= 1 ? r() : el.addEventListener("loadedmetadata", r, { once: true }))));
   const meta = await v.evaluate(async (el) => {
@@ -127,15 +135,12 @@ if (part === "campaign" || part === "all") {
   });
   record(9, "Video playback (actual artifact)", meta.w === 720 && meta.h === 1280 && Math.abs(meta.d - 15) < 0.2 && meta.t > 0.5, JSON.stringify(meta));
   await shot("07-awaiting-approval");
-  await page.locator("section[aria-label='Verification evidence']").screenshot({ path: `${out}/08-evidence.png` });
-  await page.locator("section[aria-label='Live agent network']").screenshot({ path: `${out}/06-network.png` });
-  await page.locator("section[aria-label='Autonomous discovery']").screenshot({ path: `${out}/06b-discovery.png` });
 
   // 10 approval
   if (st.status === "verified") {
-    await page.getByRole("button", { name: "Approve verified advertisement" }).click();
-    await page.getByText(/Approved\. Campaign is now approved/).waitFor({ timeout: 15000 });
-    const dl = page.getByRole("link", { name: "Download approved advertisement" });
+    await page.getByRole("button", { name: "Approve advertisement" }).click();
+    await page.getByText(/Approved\. Ready to download/).waitFor({ timeout: 15000 });
+    const dl = page.getByRole("link", { name: "Download video" });
     await dl.waitFor({ timeout: 10000 });
     const href = await dl.getAttribute("href");
     const res = await page.request.get(`${BASE}${href}`);
@@ -149,6 +154,7 @@ if (part === "campaign" || part === "all") {
     record(10, "Human approval", false, `not verified: ${st.status}`);
   }
   // Replay controls
+  await tab("Trust Replay");
   await page.getByRole("button", { name: "Previous decision" }).click();
   const replayPos = await page.getByText(/^Event \d+ of \d+/).textContent();
   record("10b", "Trust Replay navigation", /Event \d+ of \d+/.test(replayPos), replayPos);
@@ -159,10 +165,10 @@ if (part === "campaign" || part === "all") {
   const st2 = await waitStatus(cid2, (s) => s.resting, 300000);
   await page.waitForTimeout(1500);
   if (st2.status === "verified") {
-    await page.getByRole("button", { name: "Reject…" }).click();
+    await page.getByRole("button", { name: "Reject", exact: true }).click();
     await page.locator("#reject-reason").fill("Brand colour too saturated for the summer range");
     await page.getByRole("button", { name: "Confirm rejection" }).click();
-    await page.getByText(/Rejected\. Campaign is now human_rejected/).waitFor({ timeout: 15000 });
+    await page.getByText(/Rejected\. Your reason has been recorded/).waitFor({ timeout: 15000 });
     const s = await waitStatus(cid2, () => true, 1);
     record(11, "Human rejection with reason", s.status === "human_rejected", `producer ${st2.partners.producer.handle}, status ${s.status}`);
     await shot("11-rejected", false);

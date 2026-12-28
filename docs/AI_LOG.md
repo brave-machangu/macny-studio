@@ -335,3 +335,25 @@ to stored evidence. Nothing here is reconstructed from memory: an incident with 
   (penalty explanations verbatim, producer selections from discovery events, ledger before
   and after). The UI computes no new values.
 - Details are in `docs/FRONTEND_INDEPENDENT_REVIEW.md`.
+
+## Phase 7 follow-up: typography and workspace correction (2026-12-28, Claude Opus 5.5)
+- **What happened:** a product review measured the live site and found the text far too small.
+  The main heading was 20px, section headings 14px, about 480 text elements were 12px or smaller,
+  and the campaign page was about 4,300px tall. I had kept the Tailwind defaults from the first pass.
+- **What changed:**
+  - Semantic rem type tokens, with every tiny text class re-mapped and then reviewed by purpose.
+  - Buttons and inputs 44–48px.
+  - A tabbed campaign workspace: Overview shows the video beside the decision panel. The page is
+    now about 1,300–1,400px tall.
+  - A top-down agent network that renders at zoom 1, with a list layout on phones.
+  - Product copy; "Stop campaign" shown only during active stages.
+  - Evidence tiles on the scenario report.
+- **What the independent reviewer found:** 78/100. Its two high-priority findings were the
+  stepper wrapping (which pushed the player below the fold) and the long bad-work report. I fixed
+  both and it re-checked them.
+- **Debugging note:** the dev server kept serving stale CSS after the new `@theme` tokens were
+  added, so the first screenshots showed no change. Restarting Vite with `--force` fixed it. Screenshots are
+  checked against computed styles for this reason.
+- **Honesty constraint kept:** the 30%/70% tiles are parsed from SENTINEL's recorded explanation
+  and shown only when that text exists. No value is computed or assumed by the UI.
+- Details are in `docs/FRONTEND_TYPOGRAPHY_CORRECTION.md`.

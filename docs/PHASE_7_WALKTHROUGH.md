@@ -19,7 +19,7 @@ serves the production build on `127.0.0.1:4173` with the same proxy.
 | Route | Workspace | What a judge does there |
 |---|---|---|
 | `/` | **Campaign Studio** | Fill the brief (or **Load Macny Fashion demo**), submit, review the locked facts and their SHA-256, start execution. Lists every campaign in the database. |
-| `/campaigns/:id` | **Campaign execution** | Stage stepper and elapsed time; once a video exists, the advertisement and the decision (approve / reject / download) come first; live agent network; live event feed beside the discovery ranking; SENTINEL evidence; Trust Replay. Stop sits in the status panel until a video exists. |
+| `/campaigns/:id` | **Campaign execution** | Title with status, a one-row stepper and the elapsed time, then tabs (kept in the URL as `?tab=`). **Overview** shows the portrait video beside the decision panel (approve / reject / download; Stop only while work is running), the campaign facts and the latest decisions. The other tabs are **Agent network** (graph plus discovery ranking), **Activity** (live event feed), **Verification** (SENTINEL evidence) and **Trust Replay**. |
 | `/agents` | **AI Workforce** | Production agents and synthetic scenario agents in separate tables. |
 | `/agents/:ref` | Agent profile | Identity, owner, capabilities, permissions, public key, reputation chart and ledger with evidence, reviews, reputation rules. |
 | `/trust` | **Trust Centre** | The three demonstrations with plain-language framing, a Run button each, isolation explained, recent runs. |
@@ -165,3 +165,6 @@ The first scenario pass failed: the Trust Centre crashed while a run was active 
 apart from the deliberate 422. Durations vary with CPU load and model latency.
 
 An independent design review followed and changed the layout. Its findings, changes and final verification are in [`FRONTEND_INDEPENDENT_REVIEW.md`](FRONTEND_INDEPENDENT_REVIEW.md).
+
+
+Typography and workspace correction (later on 28 December): see `docs/FRONTEND_TYPOGRAPHY_CORRECTION.md`.

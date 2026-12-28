@@ -61,10 +61,10 @@ function RecentRuns({ runs }: { runs: ScenarioRunBrief[] }) {
                 <Badge tone={v.tone}>{v.label}</Badge>
               </td>
               <td className="whitespace-nowrap text-muted">{formatDateTime(r.started_at)}</td>
-              <td className="text-right font-mono text-xs">{formatMs(r.duration_ms)}</td>
+              <td className="text-right font-mono text-meta">{formatMs(r.duration_ms)}</td>
               <td className="text-right">
-                <Link to={`/trust/runs/${r.run_id}`} className="inline-flex items-center gap-1 text-brand hover:underline">
-                  Report <ArrowRight className="size-3.5" aria-hidden />
+                <Link to={`/trust/runs/${r.run_id}`} className="inline-flex min-h-11 items-center gap-1 px-2 font-medium text-brand hover:underline">
+                  Report <ArrowRight className="size-4" aria-hidden />
                 </Link>
               </td>
             </tr>
@@ -112,7 +112,7 @@ export default function TrustCentre() {
         and local model.
       </Notice>
       {active && (
-        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900" role="status">
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-body text-sky-900" role="status">
           A demonstration is running: <strong>{active.scenario.replace("_", " ")}</strong>. Others are disabled until it finishes.
           <Link to={`/trust/runs/${active.run_id}`} className="underline">
             Watch it
@@ -125,7 +125,7 @@ export default function TrustCentre() {
       {list.loading && !list.data && <Loading />}
       <ErrorNotice error={list.error} />
       {list.data && (
-        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
           {list.data.scenarios.map((s, i) => {
             const copy = SCENARIO_COPY[s.name];
             return (
@@ -139,13 +139,13 @@ export default function TrustCentre() {
                   </Button>
                 }
               >
-                <p className="text-sm text-text">{copy?.what ?? s.summary}</p>
-                <p className="mb-1 mt-3 text-xs font-medium text-muted">Expected protection</p>
-                <p className="text-sm text-text">{copy?.protection ?? "—"}</p>
-                <p className="mb-1 mt-3 text-xs font-medium text-muted">Synthetic participants</p>
+                <p className="text-body text-text">{copy?.what ?? s.summary}</p>
+                <p className="mb-1 mt-4 text-label font-semibold text-text">Expected protection</p>
+                <p className="text-body text-text">{copy?.protection ?? "—"}</p>
+                <p className="mb-1 mt-4 text-label font-semibold text-text">Synthetic participants</p>
                 <div className="flex flex-wrap gap-1">
                   {s.participants.map((p) => (
-                    <span key={p} className="rounded bg-stone-100 px-1.5 py-0.5 text-xs text-stone-700">
+                    <span key={p} className="rounded-md bg-stone-100 px-2 py-0.5 text-meta text-stone-700">
                       {p}
                     </span>
                   ))}
